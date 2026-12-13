@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="35" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-13T19:27:29" hostname="localhost">
+  <testsuite name="com.example.offring.CallLogEraserDeviceTest" tests="2" failures="0" errors="0" skipped="0" time="0.413" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="queryColumnsMatchTheAndroidContract" classname="com.example.offring.CallLogEraserDeviceTest" time="0.148" />
+    <testcase name="withWriteOnlyPermissionTheAppErasesOnlyItsOwnRejectionsAndCannotRead" classname="com.example.offring.CallLogEraserDeviceTest" time="0.265" />
+  </testsuite>
+  <testsuite name="com.example.offring.HistoryDatabaseTest" tests="1" failures="0" errors="0" skipped="0" time="0.274" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="daoOrdersPurgesAndDeletes" classname="com.example.offring.HistoryDatabaseTest" time="0.274" />
+  </testsuite>
+  <testsuite name="com.example.offring.MainActivitySmokeTest" tests="2" failures="0" errors="0" skipped="0" time="11.134" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="neverClaimsActiveProtectionWithoutTheRole" classname="com.example.offring.MainActivitySmokeTest" time="6.199" />
+    <testcase name="launchesAndSurvivesRecreation" classname="com.example.offring.MainActivitySmokeTest" time="4.935" />
+  </testsuite>
+  <testsuite name="com.example.offring.ManifestAuditTest" tests="4" failures="0" errors="0" skipped="0" time="0.075" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="installedPackageRequestsOnlyNotificationsAndCallLogWrite" classname="com.example.offring.ManifestAuditTest" time="0.017" />
+    <testcase name="screeningServiceIsDeclaredForTelecomOnly" classname="com.example.offring.ManifestAuditTest" time="0.010" />
+    <testcase name="callScreeningRoleIsAvailableAndReadable" classname="com.example.offring.ManifestAuditTest" time="0.012" />
+    <testcase name="backupIsDisabledAndNoAccessibilityOrAdminComponentsExist" classname="com.example.offring.ManifestAuditTest" time="0.036" />
+  </testsuite>
+  <testsuite name="com.example.offring.SettingsStoreDeviceTest" tests="3" failures="0" errors="0" skipped="0" time="0.505" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="corruptFileFallsBackToTheSafeDefault" classname="com.example.offring.SettingsStoreDeviceTest" time="0.340" />
+    <testcase name="consecutiveWritesAndRestartKeepTheLastValue" classname="com.example.offring.SettingsStoreDeviceTest" time="0.121" />
+    <testcase name="resetKeepsTheHistoryEpochMovingForward" classname="com.example.offring.SettingsStoreDeviceTest" time="0.044" />
+  </testsuite>
+  <testsuite name="com.example.offring.TelecomResponseTest" tests="3" failures="0" errors="0" skipped="0" time="0.019" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="allowanceLeavesTheCallUntouched" classname="com.example.offring.TelecomResponseTest" time="0.008" />
+    <testcase name="rejectionDisallowsAndRejectsWithoutSilencing" classname="com.example.offring.TelecomResponseTest" time="0.005" />
+    <testcase name="presentationMappingTreatsMissingValuesAsVisible" classname="com.example.offring.TelecomResponseTest" time="0.006" />
+  </testsuite>
+  <testsuite name="com.example.offring.UiFlowTest" tests="20" failures="0" errors="0" skipped="0" time="48.787" timestamp="2026-12-13T19:27:29" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="v01_notNowLeadsToUnconfiguredHome" classname="com.example.offring.UiFlowTest" time="3.313" />
+    <testcase name="op05_callLogCleanupShowsTheNoticeBeforeAskingAndroid" classname="com.example.offring.UiFlowTest" time="5.189" />
+    <testcase name="v07_deleteAllAsksAndCanBeCancelled" classname="com.example.offring.UiFlowTest" time="3.250" />
+    <testcase name="unsupportedSystemCannotBeConfigured" classname="com.example.offring.UiFlowTest" time="2.229" />
+    <testcase name="v03_themeChoiceIsSavedAndNoticeSwitchReflectsPreference" classname="com.example.offring.UiFlowTest" time="2.437" />
+    <testcase name="v05_case01_cancelledSelectorExplainsAndOffersDefaultApps" classname="com.example.offring.UiFlowTest" time="2.082" />
+    <testcase name="case03_deactivateAsksFirstAndCancelKeepsProtection" classname="com.example.offring.UiFlowTest" time="2.883" />
+    <testcase name="case06_rv13_historyDistinguishesDisabledFromEmpty" classname="com.example.offring.UiFlowTest" time="1.997" />
+    <testcase name="case06_historyNeedsConsentAndOffersKeepOrDelete" classname="com.example.offring.UiFlowTest" time="3.299" />
+    <testcase name="optionalFeaturesStartOff" classname="com.example.offring.UiFlowTest" time="2.466" />
+    <testcase name="v01_pr07_firstOpenOffersConfigureAndNotNowWithoutAccount" classname="com.example.offring.UiFlowTest" time="1.409" />
+    <testcase name="v07_listIsMaskedAndDetailNeedsUnlockAndSecureWindow" classname="com.example.offring.UiFlowTest" time="2.119" />
+    <testcase name="op05_revokedPermissionIsShownWithAWayToGrantItAgain" classname="com.example.offring.UiFlowTest" time="1.954" />
+    <testcase name="v04_narrowScreenAndDoubleFontKeepActionsReachable" classname="com.example.offring.UiFlowTest" time="1.527" />
+    <testcase name="v05_case01_grantedRoleThenExplicitConfirmationActivates" classname="com.example.offring.UiFlowTest" time="1.998" />
+    <testcase name="v02_lostRoleShowsMissingAuthorizationWithRecovery" classname="com.example.offring.UiFlowTest" time="1.737" />
+    <testcase name="v06_case03_pauseShowsLocalTimeAndResumeRemovesDeadline" classname="com.example.offring.UiFlowTest" time="2.077" />
+    <testcase name="op05_deniedPermissionLeavesTheOptionOff" classname="com.example.offring.UiFlowTest" time="2.749" />
+    <testcase name="v01_pr09_historySwitchStartsOff" classname="com.example.offring.UiFlowTest" time="1.650" />
+    <testcase name="v06_pauseAt2350For30MinutesSaysTomorrow0020AndCancelKeepsFilter" classname="com.example.offring.UiFlowTest" time="2.422" />
+  </testsuite>
+</testsuites>

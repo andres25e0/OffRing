@@ -1,0 +1,97 @@
+# Auditoría del APK de depuración y del manifiesto release (2026-12-13 19:41 UTC, versión 1.2.0)
+## aapt2 dump permissions app-debug.apk
+package: com.example.offring
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.WRITE_CALL_LOG'
+permission: com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+## aapt2 dump badging (extracto)
+package: name='com.example.offring' versionCode='3' versionName='1.2.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+minSdkVersion:'29'
+targetSdkVersion:'37'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.WRITE_CALL_LOG'
+uses-permission: name='com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'OffRing'
+  uses-feature-not-required: name='android.hardware.telephony'
+  uses-feature: name='android.hardware.faketouch'
+
+## Componentes del APK debug (aapt2 xmltree)
+ A: name="android.permission.POST_NOTIFICATIONS"
+ A: name="android.permission.WRITE_CALL_LOG"
+ A: name="android.hardware.telephony"
+ A: name="com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+ A: name="com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+ E: application (line=35)
+ A: name="com.example.offring.OffRingApplication"
+ A: allowBackup=false
+ E: activity (line=48)
+ A: name="com.example.offring.MainActivity"
+ A: exported=true
+ A: name="android.intent.action.MAIN"
+ A: name="android.intent.category.LAUNCHER"
+ E: service (line=61)
+ A: name="com.example.offring.service.CallFilterService"
+ A: permission="android.permission.BIND_SCREENING_SERVICE"
+ A: exported=true
+ A: name="android.telecom.CallScreeningService"
+ E: receiver (line=70)
+ A: name="com.example.offring.platform.NoticeDismissReceiver"
+ A: exported=false
+ E: service (line=75)
+ A: name="com.example.offring.platform.ProtectionTileService"
+ A: permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+ A: exported=true
+ A: name="android.service.quicksettings.action.QS_TILE"
+ A: name="android.service.quicksettings.TOGGLEABLE_TILE"
+ E: activity (line=91)
+ A: name="androidx.compose.ui.tooling.PreviewActivity"
+ A: exported=true
+ E: provider (line=95)
+ A: name="androidx.startup.InitializationProvider"
+ A: exported=false
+ A: name="androidx.emoji2.text.EmojiCompatInitializer"
+ A: name="androidx.lifecycle.ProcessLifecycleInitializer"
+ A: name="androidx.profileinstaller.ProfileInstallerInitializer"
+ A: name="androidx.window.extensions"
+ A: name="androidx.window.sidecar"
+ E: activity (line=117)
+ A: name="androidx.activity.ComponentActivity"
+ A: exported=true
+ E: service (line=122)
+ A: name="androidx.room.MultiInstanceInvalidationService"
+ A: exported=false
+ A: directBootAware=true
+ E: receiver (line=127)
+ A: name="androidx.profileinstaller.ProfileInstallReceiver"
+ A: permission="android.permission.DUMP"
+ A: exported=true
+ A: directBootAware=false
+ A: name="androidx.profileinstaller.action.INSTALL_PROFILE"
+ A: name="androidx.profileinstaller.action.SKIP_FILE"
+ A: name="androidx.profileinstaller.action.SAVE_PROFILE"
+ A: name="androidx.profileinstaller.action.BENCHMARK_OPERATION"
+
+Nota: androidx.compose.ui.tooling.PreviewActivity y androidx.activity.ComponentActivity solo existen en debug (ui-tooling y ui-test-manifest son debugImplementation).
+
+## Manifiesto fusionado release (processReleaseMainManifest): componentes
+
+"com.example.offring.MainActivity"  exported="true" 
+"com.example.offring.service.CallFilterService"  exported="true" 
+"com.example.offring.platform.NoticeDismissReceiver"  exported="false" 
+"com.example.offring.platform.ProtectionTileService"  exported="true" 
+"androidx.startup.InitializationProvider"  exported="false" 
+"androidx.room.MultiInstanceInvalidationService"  exported="false" 
+"androidx.profileinstaller.ProfileInstallReceiver"  exported="true" 
+
+## Manifiesto fusionado release: permisos
+android.permission.POST_NOTIFICATIONS
+android.permission.WRITE_CALL_LOG
+com.example.offring.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+## Grupos de dependencias en releaseRuntimeClasspath
+androidx.activity androidx.annotation androidx.arch.core androidx.autofill androidx.collection androidx.compose androidx.compose.animation androidx.compose.foundation androidx.compose.material androidx.compose.material3 androidx.compose.runtime androidx.compose.ui androidx.concurrent androidx.core androidx.customview androidx.datastore androidx.emoji2 androidx.graphics androidx.interpolator androidx.lifecycle androidx.navigationevent androidx.profileinstaller androidx.room androidx.savedstate androidx.sqlite androidx.startup androidx.tracing androidx.versionedparcelable androidx.window com.google.guava com.squareup.okio org.jetbrains org.jetbrains.kotlin org.jetbrains.kotlinx org.jspecify 
+Coincidencias de firebase|gms|analytics|crashlytics|ads|facebook|appsflyer|adjust|sentry|okhttp|retrofit: 0
+
+Nota (1.2.0): WRITE_CALL_LOG es la única adición y solo se usa con la opción «Borrar rechazos del registro» (OP-05, apagada de fábrica; ver DECISIONES D-38). READ_CALL_LOG sigue excluido con tools:node="remove" y no aparece en el APK ni en el manifiesto release.
