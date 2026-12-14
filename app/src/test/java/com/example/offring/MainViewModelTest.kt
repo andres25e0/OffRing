@@ -16,9 +16,14 @@ import com.example.offring.domain.SettingsMutations
 import com.example.offring.fakes.FakeCallLogEraser
 import com.example.offring.fakes.FakeClock
 import com.example.offring.fakes.FakeDeviceInfo
+import com.example.offring.fakes.sampleDevice
+import com.example.offring.platform.DeviceFamily
+import com.example.offring.platform.DeviceReport
+import com.example.offring.ui.DeviceCard
 import com.example.offring.fakes.FakeFaultStore
 import com.example.offring.fakes.FakeNotices
 import com.example.offring.fakes.FakeRejectionDao
+import com.example.offring.fakes.FakeTotalsDao
 import com.example.offring.fakes.FakeRoleGateway
 import com.example.offring.fakes.FakeSettingsRepository
 import com.example.offring.fakes.FakeTile
@@ -48,6 +53,7 @@ class MainViewModelTest {
     private val clock = FakeClock()
     private val settings = FakeSettingsRepository(FilterSettings(welcomed = true))
     private val dao = FakeRejectionDao()
+    private val totals = FakeTotalsDao()
     private val role = FakeRoleGateway(RoleStatus.NOT_HELD)
     private val notices = FakeNotices()
     private val faults = FakeFaultStore()
@@ -62,16 +68,16 @@ class MainViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): MainViewModel {
+    private fun TestScope.viewModel(device: DeviceReport = sampleDevice()): MainViewModel {
         val vm = MainViewModel(
             settingsRepository = settings,
-            history = RoomHistoryRepository(settings, { dao }, clock),
+            history = RoomHistoryRepository(settings, { dao }, clock, { totals }),
             role = role,
             notices = notices,
             faults = faults,
             attempts = attempts,
             tile = tile,
-            deviceInfo = FakeDeviceInfo(),
+            deviceInfo = FakeDeviceInfo(device),
             metrics = metrics,
             callLog = CallLogCleaner(callLogEraser, { settings.snapshot() }, retryDelaysMillis = listOf(0L)),
             clock = clock,
@@ -231,7 +237,7 @@ class MainViewModelTest {
         advanceUntilIdle()
         assertTrue(settings.state.value.historyEnabled)
 
-        RoomHistoryRepository(settings, { dao }, clock)
+        RoomHistoryRepository(settings, { dao }, clock, { totals })
             .record("+525512345678", clock.now, DecisionReason.UNSAVED_NUMBER, settings.state.value)
         advanceUntilIdle()
         assertEquals(1, vm.state.value.historyItems.size)
@@ -398,5 +404,30 @@ class MainViewModelTest {
         advanceUntilIdle()
         assertFalse(settings.state.value.callLogCleanup)
         assertFalse(settings.state.value.historyEnabled)
+    }
+
+    @Test
+    fun deviceTipsShowOnSamsungWhileActiveAndStayDismissedUntilReset() = runTest(dispatcher) {
+        role.current = RoleStatus.HELD
+        settings.state.value = FilterSettings(welcomed = true, confirmed = true, enabled = true)
+        val vm = viewModel(sampleDevice(DeviceFamily.SAMSUNG))
+        assertEquals(DeviceCard.RECOMMENDED, vm.state.value.deviceCard)
+
+        vm.dismissDeviceTips()
+        advanceUntilIdle()
+        assertEquals(DeviceCard.NONE, vm.state.value.deviceCard)
+        assertTrue(settings.snapshot().deviceTipsDismissed)
+
+        vm.reset()
+        advanceUntilIdle()
+        assertFalse("restablecer vuelve a mostrar la recomendación", settings.snapshot().deviceTipsDismissed)
+    }
+
+    @Test
+    fun restrictedXiaomiIsFlaggedEvenWithTheTipsDismissed() = runTest(dispatcher) {
+        role.current = RoleStatus.HELD
+        settings.state.value = FilterSettings(welcomed = true, confirmed = true, enabled = true, deviceTipsDismissed = true)
+        val vm = viewModel(sampleDevice(DeviceFamily.XIAOMI).copy(backgroundRestricted = true))
+        assertEquals(DeviceCard.RESTRICTED, vm.state.value.deviceCard)
     }
 }

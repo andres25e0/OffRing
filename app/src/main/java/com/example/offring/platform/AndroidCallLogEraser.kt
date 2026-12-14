@@ -3,10 +3,9 @@ package com.example.offring.platform
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.provider.CallLog
 import android.util.Log
-import androidx.core.content.ContextCompat
+import androidx.core.content.PermissionChecker
 import com.example.offring.BuildConfig
 import com.example.offring.domain.CallLogEraser
 import com.example.offring.domain.CallLogQuery
@@ -22,8 +21,13 @@ class AndroidCallLogEraser(context: Context) : CallLogEraser {
         listOf(it.flattenToString(), it.flattenToShortString()).distinct()
     }
 
+    /**
+     * PermissionChecker también consulta la operación de AppOps: en MIUI y HyperOS el permiso puede
+     * figurar como concedido mientras la capa de Xiaomi lo deniega, y entonces Android ignora el
+     * borrado sin avisar (devuelve 0 filas). Así la app lo muestra como «falta el permiso».
+     */
     override fun permitted(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, Manifest.permission.WRITE_CALL_LOG) == PackageManager.PERMISSION_GRANTED
+        PermissionChecker.checkSelfPermission(appContext, Manifest.permission.WRITE_CALL_LOG) == PermissionChecker.PERMISSION_GRANTED
 
     override fun eraseRejectedSince(sinceMillis: Long): Int {
         val (selection, args) = CallLogQuery.rejectedBy(componentNames, sinceMillis)

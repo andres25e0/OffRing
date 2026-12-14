@@ -24,9 +24,9 @@ object SettingsMutations {
 
     fun appearance(s: FilterSettings, value: Appearance) = s.copy(appearance = value)
 
-    fun notices(s: FilterSettings, enabled: Boolean) = s.copy(noticesEnabled = enabled, noticeDismissed = false)
+    fun notices(s: FilterSettings, enabled: Boolean) = s.copy(noticesEnabled = enabled)
 
-    fun noticeDismissed(s: FilterSettings) = s.copy(noticeDismissed = true)
+    fun deviceTipsDismissed(s: FilterSettings) = s.copy(deviceTipsDismissed = true)
 
     /**
      * Cambiar el consentimiento invalida cualquier escritura del historial que siga en curso. Sin

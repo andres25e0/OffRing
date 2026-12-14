@@ -25,6 +25,7 @@ import com.example.offring.domain.PhoneNumbers
 import com.example.offring.domain.ProtectionState
 import com.example.offring.domain.ProtectionStatus
 import com.example.offring.domain.Rejection
+import com.example.offring.domain.RejectionSlot
 import com.example.offring.domain.RoleStatus
 import com.example.offring.domain.ScheduleRule
 import com.example.offring.domain.SecondAttemptMemory
@@ -46,6 +47,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,7 +56,8 @@ import kotlinx.coroutines.withTimeout
 sealed interface HistoryUi {
     data object Loading : HistoryUi
     data object Error : HistoryUi
-    data class Loaded(val items: List<Rejection>) : HistoryUi
+    /** Eventos retenidos (30 días) y totales sin número de las estadísticas (D-46). */
+    data class Loaded(val items: List<Rejection>, val totals: List<RejectionSlot> = emptyList()) : HistoryUi
 }
 
 /** Mensajes breves que la interfaz muestra junto al control que los provocó (RV-10). */
@@ -110,7 +113,9 @@ data class UiState(
     val loaded: Boolean get() = settings != null || settingsError
     val protection: ProtectionState get() = ProtectionStatus.derive(settings, settingsError, role, nowMillis)
     val historyItems: List<Rejection> get() = (history as? HistoryUi.Loaded)?.items.orEmpty()
+    val historyTotals: List<RejectionSlot> get() = (history as? HistoryUi.Loaded)?.totals.orEmpty()
     val todayCount: Int get() = HistoryPolicy.countToday(historyItems, nowMillis, zone)
+    val deviceCard: DeviceCard get() = DeviceGuidance.homeCard(protection, device, settings?.deviceTipsDismissed == true)
 }
 
 class MainViewModel(
@@ -161,7 +166,9 @@ class MainViewModel(
         mutableState.update { it.copy(history = HistoryUi.Loading) }
         historyJob = viewModelScope.launch {
             try {
-                history.observe().collect { items -> mutableState.update { it.copy(history = HistoryUi.Loaded(items)) } }
+                history.observe()
+                    .combine(history.observeTotals()) { items, totals -> HistoryUi.Loaded(items, totals) }
+                    .collect { loaded -> mutableState.update { it.copy(history = loaded) } }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -334,6 +341,9 @@ class MainViewModel(
     // --- Apariencia y avisos ---
 
     fun setAppearance(value: Appearance) = mutate { settingsRepository.update { SettingsMutations.appearance(it, value) } }
+
+    /** D-44: «Ya los revisé» en la tarjeta de Inicio. Restablecer la vuelve a mostrar. */
+    fun dismissDeviceTips() = mutate { settingsRepository.update(SettingsMutations::deviceTipsDismissed) }
 
     fun setNotices(enabled: Boolean) {
         if (enabled && !notices.permissionGranted()) {

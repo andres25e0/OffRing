@@ -101,3 +101,18 @@ adb shell content query --uri content://call_log/calls --projection _id:date:typ
 5. Llama desde un contacto guardado: su llamada debe seguir en el registro.
 
 **Riesgos propios de Xiaomi:** la app Seguridad (Antispam) y el marcador de Xiaomi pueden guardar su propia lista de llamadas bloqueadas, que queda fuera del alcance de la app; anótalo si los rechazos aparecen ahí. Si el rechazo sigue en el registro después de 10 s con el permiso concedido y Diagnóstico muestra 0 entradas borradas, el registro del sistema no guarda el componente del filtro o el motivo del bloqueo: la app no borra por número, así que en ese equipo la opción no tendrá efecto.
+
+## 9. Versión 1.3.0: APK release, aviso fijo, estadísticas y ajustes del teléfono
+
+Corresponde al caso 09 de PRUEBAS.md §6.
+
+1. **APK release** (optimizado y sin registro de latencia). Se instala encima de la versión de depuración y conserva el rol y los datos, porque tiene la misma firma (DECISIONES D-07). Para medir la latencia (sección 5), vuelve a instalar la de depuración.
+
+```powershell
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+2. **Ajustes para tu teléfono:** con la protección activa, Inicio muestra «Ajustes recomendados para tu Xiaomi». Sigue los pasos: «Inicio automático» (el botón abre la pantalla de MIUI o HyperOS; si Android no la abre, la app lo dice), ahorro de batería «Sin restricciones» y, si quieres, bloquear OffRing en recientes. «Ya los revisé» oculta la tarjeta. Si después eliges «Restringir», Inicio debe mostrar la advertencia «Tu teléfono limita a OffRing»; anota si se siguen rechazando las llamadas.
+3. **Aviso fijo:** Ajustes › Aviso de estado. En Android 13 o anterior no se puede deslizar. En Android 14 o superior sí, pero debe volver al momento; «Borrar todo» no debe quitarlo. Reinicia sin abrir la app: el aviso debe volver después de desbloquear (anota cuánto tarda). Apágalo en Ajustes: debe desaparecer y no volver tras otro reinicio. En MIUI y HyperOS, que el aviso vuelva al reiniciar puede depender del «Inicio automático»: prueba con él activado y desactivado y anótalo. El filtro no depende de esto.
+4. **Estadísticas:** tras varios rechazos, abre Historial › Estadísticas y comprueba que las cifras coinciden con las llamadas hechas. Abre un número de «Números que más insisten» con el teléfono bloqueado (debe pedir desbloquearlo) y desbloqueado (número completo; una captura de pantalla debe salir negra).
+5. **Permiso de OP-05:** desde la 1.3.0 la app lo comprueba también en AppOps (DECISIONES D-39). Si MIUI lo deniega por su cuenta aunque Android lo muestre concedido, Privacidad debe decir «Falta el permiso de Android», en vez de aparentar que borra.

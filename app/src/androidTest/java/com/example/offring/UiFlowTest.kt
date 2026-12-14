@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +38,7 @@ import com.example.offring.domain.PauseRules
 import com.example.offring.domain.RoleStatus
 import com.example.offring.domain.SecondAttemptMemory
 import com.example.offring.domain.SettingsMutations
+import com.example.offring.domain.StatsSlots
 import com.example.offring.domain.TimeText
 import com.example.offring.fakes.FakeCallLogEraser
 import com.example.offring.fakes.FakeClock
@@ -43,9 +46,14 @@ import com.example.offring.fakes.FakeDeviceInfo
 import com.example.offring.fakes.FakeFaultStore
 import com.example.offring.fakes.FakeNotices
 import com.example.offring.fakes.FakeRejectionDao
+import com.example.offring.fakes.FakeTotalsDao
 import com.example.offring.fakes.FakeRoleGateway
 import com.example.offring.fakes.FakeSettingsRepository
 import com.example.offring.fakes.FakeTile
+import com.example.offring.fakes.millisAt
+import com.example.offring.fakes.sampleDevice
+import com.example.offring.platform.DeviceFamily
+import com.example.offring.platform.DeviceReport
 import com.example.offring.ui.MainViewModel
 import com.example.offring.ui.OffRingApp
 import com.example.offring.ui.PlatformActions
@@ -67,6 +75,8 @@ class FakePlatformActions : PlatformActions {
     var defaultAppsOpened = 0
     var permissionRequests = 0
     var callLogRequests = 0
+    var appDetailsOpened = 0
+    var autostartOpened = 0
 
     /** Simula el diálogo de permisos de Android; la prueba decide la respuesta. */
     var onCallLogRequest: () -> Unit = {}
@@ -85,7 +95,16 @@ class FakePlatformActions : PlatformActions {
         onCallLogRequest()
     }
 
-    override fun openAppDetails() = true
+    override fun openAppDetails(): Boolean {
+        appDetailsOpened++
+        return true
+    }
+
+    override fun openAutostartSettings(): Boolean {
+        autostartOpened++
+        return true
+    }
+
     override fun openDefaultApps(): Boolean {
         defaultAppsOpened++
         return true
@@ -113,14 +132,20 @@ class UiFlowTest {
     private val dao = FakeRejectionDao()
     private val role = FakeRoleGateway(RoleStatus.NOT_HELD)
     private val platform = FakePlatformActions()
-    private val history = RoomHistoryRepository(settings, { dao }, clock)
+    private val totals = FakeTotalsDao()
+    private val history = RoomHistoryRepository(settings, { dao }, clock, { totals })
     private val callLogEraser = FakeCallLogEraser()
     private lateinit var viewModel: MainViewModel
 
     private fun s(@StringRes id: Int, vararg args: Any) = context.getString(id, *args)
     private fun p(@PluralsRes id: Int, count: Int, vararg args: Any) = context.resources.getQuantityString(id, count, *args)
 
-    private fun launch(initial: FilterSettings, roleStatus: RoleStatus, wrapper: @Composable (@Composable () -> Unit) -> Unit = { it() }) {
+    private fun launch(
+        initial: FilterSettings,
+        roleStatus: RoleStatus,
+        wrapper: @Composable (@Composable () -> Unit) -> Unit = { it() },
+        device: DeviceReport = sampleDevice(),
+    ) {
         settings.state.value = initial
         role.current = roleStatus
         compose.runOnUiThread {
@@ -132,7 +157,7 @@ class UiFlowTest {
                 faults = FakeFaultStore(),
                 attempts = SecondAttemptMemory(),
                 tile = FakeTile(),
-                deviceInfo = FakeDeviceInfo(),
+                deviceInfo = FakeDeviceInfo(device),
                 metrics = DecisionMetrics(keepSeries = true),
                 callLog = CallLogCleaner(callLogEraser, { settings.snapshot() }, retryDelaysMillis = listOf(0L)),
                 clock = clock,
@@ -296,6 +321,52 @@ class UiFlowTest {
     }
 
     @Test
+    fun d46_statsShowGlobalTotalsTrendsAndMaskedRepeatedNumbers() {
+        launch(active.copy(historyEnabled = true, historyEpoch = 1), RoleStatus.HELD)
+        runBlocking {
+            val current = settings.state.value
+            history.record("+525512345678", clock.now - 60_000, DecisionReason.UNSAVED_NUMBER, current)
+            history.record("+525512345678", clock.now, DecisionReason.UNSAVED_NUMBER, current)
+            history.record("+525598765432", clock.now - 3 * 86_400_000L, DecisionReason.UNSAVED_NUMBER, current)
+        }
+        // Un total de enero: ya no está en el historial de 30 días, pero sigue en el global.
+        totals.rows.value = totals.rows.value + (StatsSlots.of(millisAt("2026-01-15T09:00:00")) to 4)
+
+        clickTab(s(R.string.nav_history))
+        waitForText(s(R.string.stats_summary_line, "2", "3", "3"))
+        compose.onNodeWithTag("resumen-estadisticas").performScrollTo().performClick()
+
+        waitForText(s(R.string.stats_week))
+        compose.onNodeWithText(p(R.plurals.stats_total_caption, 7)).assertIsDisplayed()
+        waitForText(s(R.string.stats_weekday_title))
+        assertTrue(compose.onAllNodesWithText("5512", substring = true).fetchSemanticsNodes().isEmpty())
+
+        val last = java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm", java.util.Locale.forLanguageTag("es-MX"))
+            .format(java.time.Instant.ofEpochMilli(clock.now).atZone(clock.zoneId))
+        val row = hasContentDescription(s(R.string.stats_repeated_row_description, "7 8", p(R.plurals.stats_repeated_row, 2, "2", last)))
+        compose.waitUntil(5_000) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(row).performScrollTo()
+
+        platform.locked = true
+        compose.onNode(row).performClick()
+        waitForText(s(R.string.feedback_detail_needs_unlock))
+        // El aviso sale junto a la fila tocada, no arriba de la pantalla, donde no se vería.
+        compose.onNodeWithText(s(R.string.feedback_detail_needs_unlock)).assertIsDisplayed()
+        assertFalse(platform.secureWindow)
+
+        platform.locked = false
+        compose.onNode(row).performScrollTo().performClick()
+        waitForText("+52 55 1234 5678")
+        assertTrue(platform.secureWindow)
+        click(s(R.string.action_close))
+        compose.waitUntil(5_000) { !platform.secureWindow }
+
+        // Tabla accesible con las cifras de la gráfica por día de la semana.
+        compose.onAllNodesWithText(s(R.string.stats_show_table))[1].performScrollTo().performClick()
+        waitForText(s(R.string.stats_hide_table))
+    }
+
+    @Test
     fun v07_deleteAllAsksAndCanBeCancelled() {
         launch(active.copy(historyEnabled = true, historyEpoch = 1), RoleStatus.HELD)
         runBlocking { history.record("+525512345678", clock.now, DecisionReason.UNSAVED_NUMBER, settings.state.value) }
@@ -361,11 +432,15 @@ class UiFlowTest {
 
     @Test
     fun v04_narrowScreenAndDoubleFontKeepActionsReachable() {
-        launch(active, RoleStatus.HELD) { content ->
-            DeviceConfigurationOverride(
-                DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(320.dp, 640.dp)),
-            ) { content() }
-        }
+        launch(
+            active,
+            RoleStatus.HELD,
+            wrapper = { content ->
+                DeviceConfigurationOverride(
+                    DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(320.dp, 640.dp)),
+                ) { content() }
+            },
+        )
         waitForText(s(R.string.state_active))
         compose.onNodeWithText(s(R.string.action_pause)).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithText(s(R.string.action_deactivate)).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
@@ -451,5 +526,54 @@ class UiFlowTest {
         compose.onNode(hasText(s(R.string.call_log_title))).assertIsOn()
         click(s(R.string.call_log_grant))
         assertEquals(1, platform.callLogRequests)
+    }
+
+    // --- D-44: ajustes del fabricante (Samsung y Xiaomi) ---
+
+    @Test
+    fun d44_samsungHomeCardOpensItsStepsAndCanBeDismissed() {
+        launch(active, RoleStatus.HELD, device = sampleDevice(DeviceFamily.SAMSUNG))
+        waitForText(s(R.string.home_device_tips_title_samsung))
+        click(s(R.string.action_view_device_setup))
+        waitForText(s(R.string.device_samsung_sleep_title))
+        compose.onNode(hasText(s(R.string.device_brand_samsung))).assertIsSelected()
+        click(s(R.string.action_open_app_details))
+        assertEquals(1, platform.appDetailsOpened)
+        // «Volver» se desplaza con el contenido: tras bajar al paso, queda fuera de la vista.
+        compose.onAllNodesWithText(s(R.string.action_back))[0].performScrollTo().performClick()
+        click(s(R.string.action_device_tips_done))
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(s(R.string.home_device_tips_title_samsung)).fetchSemanticsNodes().isEmpty()
+        }
+        assertTrue(runBlocking { settings.snapshot() }.deviceTipsDismissed)
+    }
+
+    @Test
+    fun d44_restrictedXiaomiWarnsOnHomeEvenAfterDismissingAndOffersAutostart() {
+        launch(
+            SettingsMutations.deviceTipsDismissed(active),
+            RoleStatus.HELD,
+            device = sampleDevice(DeviceFamily.XIAOMI).copy(backgroundRestricted = true),
+        )
+        waitForText(s(R.string.home_device_restricted_title))
+        click(s(R.string.action_fix_restriction))
+        waitForText(s(R.string.device_status_restricted_title))
+        click(s(R.string.action_open_autostart))
+        assertEquals(1, platform.autostartOpened)
+    }
+
+    @Test
+    fun d44_otherBrandsGetNoHomeCardButCanReadEveryBrandsSteps() {
+        launch(active, RoleStatus.HELD, device = sampleDevice(DeviceFamily.OTHER).copy(backgroundRestricted = true))
+        waitForText(s(R.string.state_active))
+        assertTrue(compose.onAllNodesWithText(s(R.string.home_device_restricted_title)).fetchSemanticsNodes().isEmpty())
+        clickTab(s(R.string.nav_settings))
+        click(s(R.string.device_setup_title))
+        waitForText(s(R.string.device_other_battery_title))
+        waitForText(s(R.string.device_status_restricted_title))
+        click(s(R.string.device_brand_xiaomi))
+        waitForText(s(R.string.device_xiaomi_autostart_title))
+        // El estado es de este teléfono: no se muestra junto a los pasos de otra marca.
+        assertTrue(compose.onAllNodesWithText(s(R.string.device_status_restricted_title)).fetchSemanticsNodes().isEmpty())
     }
 }

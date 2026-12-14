@@ -57,7 +57,11 @@ import com.example.offring.ui.screens.PrivacyScreen
 import com.example.offring.ui.screens.RulesActions
 import com.example.offring.ui.screens.RulesScreen
 import com.example.offring.ui.screens.SettingsActions
+import com.example.offring.ui.screens.DeviceSetupActions
+import com.example.offring.ui.screens.DeviceSetupScreen
 import com.example.offring.ui.screens.SettingsScreen
+import com.example.offring.ui.screens.StatsActions
+import com.example.offring.ui.screens.StatsScreen
 import com.example.offring.ui.screens.WelcomeScreen
 import com.example.offring.ui.theme.OffRingTheme
 import com.example.offring.ui.theme.LocalReducedMotion
@@ -75,9 +79,11 @@ enum class Route(val tab: Tab) {
     PRIVACY_NOTICE(Tab.SETTINGS),
     HELP(Tab.SETTINGS),
     DIAGNOSTICS(Tab.SETTINGS),
+    DEVICE_SETUP(Tab.SETTINGS),
     OPTIONAL(Tab.SETTINGS),
     EXCEPTIONS(Tab.SETTINGS),
     RULES(Tab.SETTINGS),
+    STATS(Tab.HISTORY),
     ;
 
     /** Pantallas de un solo paso: sin barra inferior para no distraer de la decisión. */
@@ -182,6 +188,8 @@ private fun Screen(
                 onOpenPrivacy = { push(Route.PRIVACY) },
                 onOpenDiagnostics = { push(Route.DIAGNOSTICS) },
                 onOpenHelp = { push(Route.HELP) },
+                onOpenDeviceSetup = { push(Route.DEVICE_SETUP) },
+                onDismissDeviceTips = viewModel::dismissDeviceTips,
             ),
         )
         Route.AUTHORIZATION -> {
@@ -210,6 +218,18 @@ private fun Screen(
                 onRetry = viewModel::refresh,
                 onDeleteAll = viewModel::deleteAllHistory,
                 onDeleteRecord = viewModel::deleteRecord,
+                onOpenStats = { push(Route.STATS) },
+                onDetailNeedsUnlock = viewModel::detailNeedsUnlock,
+                isDeviceLocked = platform::isDeviceLocked,
+                setSecure = platform::setSecure,
+            ),
+        )
+        Route.STATS -> StatsScreen(
+            state,
+            StatsActions(
+                onBack = pop,
+                onRetry = viewModel::refresh,
+                onOpenPrivacy = { push(Route.PRIVACY) },
                 onDetailNeedsUnlock = viewModel::detailNeedsUnlock,
                 isDeviceLocked = platform::isDeviceLocked,
                 setSecure = platform::setSecure,
@@ -230,6 +250,7 @@ private fun Screen(
                 onOpenPrivacy = { push(Route.PRIVACY) },
                 onOpenHelp = { push(Route.HELP) },
                 onOpenDiagnostics = { push(Route.DIAGNOSTICS) },
+                onOpenDeviceSetup = { push(Route.DEVICE_SETUP) },
                 onOpenOptional = { push(Route.OPTIONAL) },
                 onOpenPrivacyNotice = { push(Route.PRIVACY_NOTICE) },
                 onReset = viewModel::reset,
@@ -252,7 +273,7 @@ private fun Screen(
             ),
         )
         Route.PRIVACY_NOTICE -> PrivacyNoticeScreen(onBack = pop)
-        Route.HELP -> HelpScreen(onBack = pop)
+        Route.HELP -> HelpScreen(onBack = pop, onOpenDeviceSetup = { push(Route.DEVICE_SETUP) })
         Route.DIAGNOSTICS -> DiagnosticsScreen(
             state,
             DiagnosticsActions(
@@ -261,6 +282,15 @@ private fun Screen(
                 onClearFault = viewModel::clearFault,
                 onOpenAppDetails = platform::openAppDetails,
                 onOpenDefaultApps = platform::openDefaultApps,
+                onOpenDeviceSetup = { push(Route.DEVICE_SETUP) },
+            ),
+        )
+        Route.DEVICE_SETUP -> DeviceSetupScreen(
+            state,
+            DeviceSetupActions(
+                onBack = pop,
+                onOpenAppDetails = platform::openAppDetails,
+                onOpenAutostart = platform::openAutostartSettings,
             ),
         )
         Route.OPTIONAL -> OptionalScreen(

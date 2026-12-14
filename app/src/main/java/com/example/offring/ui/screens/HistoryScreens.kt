@@ -79,6 +79,7 @@ class HistoryActions(
     val onRetry: () -> Unit,
     val onDeleteAll: () -> Unit,
     val onDeleteRecord: (Long) -> Unit,
+    val onOpenStats: () -> Unit,
     val onDetailNeedsUnlock: () -> Unit,
     val isDeviceLocked: () -> Boolean,
     val setSecure: (Boolean) -> Unit,
@@ -111,6 +112,8 @@ fun HistoryScreen(state: UiState, actions: HistoryActions) {
     val groups = remember(items, state.zone) { items.groupBy { HistoryPolicy.localDate(it.timestampMillis, state.zone) } }
     val today = HistoryPolicy.localDate(state.nowMillis, state.zone)
     val historyEnabled = settings?.historyEnabled == true
+    val stats = rememberHistoryStats(state)
+    val hasStats = stats != null && !stats.isEmpty
 
     LazyScreen(Modifier.testTag("historial")) {
         item { ScreenTitle(stringResource(R.string.history_title)) }
@@ -125,14 +128,19 @@ fun HistoryScreen(state: UiState, actions: HistoryActions) {
                 }
             }
             is HistoryUi.Loaded -> {
+                val summary: LazyListScope.() -> Unit = {
+                    if (stats != null && hasStats) item(key = "estadisticas") { StatsSummaryCard(stats, actions.onOpenStats) }
+                }
                 if (!historyEnabled && items.isEmpty()) {
                     item {
                         InfoCard(stringResource(R.string.history_off_title), stringResource(R.string.history_off_body)) {
                             QuietButton(stringResource(R.string.action_review_privacy), actions.onOpenPrivacy)
                         }
                     }
+                    summary()
                 } else {
                     if (!historyEnabled) item { SupportText(stringResource(R.string.history_off_kept), color = OffRingTheme.colors.pause) }
+                    summary()
                     if (items.isEmpty()) {
                         item { InfoCard(stringResource(R.string.history_empty), stringResource(R.string.history_retention)) }
                     } else {
@@ -154,7 +162,7 @@ fun HistoryScreen(state: UiState, actions: HistoryActions) {
                         SupportText(stringResource(if (erasing) R.string.call_log_android_log else R.string.history_android_log))
                     }
                 }
-                if (items.isNotEmpty()) {
+                if (items.isNotEmpty() || hasStats) {
                     item {
                         QuietButton(stringResource(R.string.history_delete_all), { confirmDeleteAll = true }, destructive = true, enabled = !state.busy)
                     }
@@ -180,7 +188,11 @@ fun HistoryScreen(state: UiState, actions: HistoryActions) {
     if (confirmDeleteAll) {
         ConfirmDialog(
             title = stringResource(R.string.history_delete_title),
-            body = pluralStringResource(R.plurals.history_delete_body, items.size, items.size),
+            body = if (items.isEmpty()) {
+                stringResource(R.string.history_delete_stats_only)
+            } else {
+                pluralStringResource(R.plurals.history_delete_body, items.size, items.size)
+            },
             confirmLabel = stringResource(R.string.action_delete),
             destructive = true,
             onConfirm = {
@@ -236,7 +248,7 @@ private fun RejectionRow(rejection: Rejection, state: UiState, onClick: () -> Un
     }
 }
 
-private val detailDate = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy, HH:mm", Locale.forLanguageTag("es-MX"))
+internal val detailDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy, HH:mm", Locale.forLanguageTag("es-MX"))
 
 /**
  * Detalle con número completo: solo con el teléfono desbloqueado, ventana segura (sin capturas ni
@@ -251,21 +263,7 @@ private fun RejectionDetail(
     onDelete: () -> Unit,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val context = LocalContext.current
-    val close by rememberUpdatedState(onClose)
-    DisposableEffect(lifecycleOwner) {
-        setSecure(true)
-        val observer = LifecycleEventObserver { _, event ->
-            val rotating = context.findActivity()?.isChangingConfigurations == true
-            if (event == Lifecycle.Event.ON_STOP && !rotating) close()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            setSecure(false)
-        }
-    }
+    SecureWhileShown(setSecure, onClose)
     val secure = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
     if (confirmDelete) {
         ConfirmDialog(
@@ -311,8 +309,31 @@ private fun RejectionDetail(
     )
 }
 
+/**
+ * Mientras se muestra un número completo: ventana segura (sin capturas ni miniatura en recientes) y
+ * cierre al perder el primer plano, salvo al girar la pantalla.
+ */
 @Composable
-private fun DetailField(label: String, value: String) {
+internal fun SecureWhileShown(setSecure: (Boolean) -> Unit, onClose: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    val close by rememberUpdatedState(onClose)
+    DisposableEffect(lifecycleOwner) {
+        setSecure(true)
+        val observer = LifecycleEventObserver { _, event ->
+            val rotating = context.findActivity()?.isChangingConfigurations == true
+            if (event == Lifecycle.Event.ON_STOP && !rotating) close()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            setSecure(false)
+        }
+    }
+}
+
+@Composable
+internal fun DetailField(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = OffRingTheme.colors.textSecondary)
         Text(value, style = MaterialTheme.typography.bodyLarge, color = OffRingTheme.colors.textPrimary)

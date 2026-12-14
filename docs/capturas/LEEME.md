@@ -1,6 +1,6 @@
 # Capturas
 
-**Origen de todas:** la app real (APK de depuración de este proyecto) en el emulador `Medium_Phone_API_37.0` (Android 17, API 37, 1080×2400 a 420 dpi), tomadas con `adb exec-out screencap -p` el 12 de diciembre de 2026 (01–25), el 13 de diciembre de 2026 (26–29, tras arrancar el emulador en frío) y el 13 de diciembre de 2026 con la versión 1.2.0 (30–36, opción «Borrar rechazos del registro») (hora del emulador en UTC). Las capturas 01–29 son de la versión 1.1.0: la pantalla Privacidad ahora tiene una tarjeta más (ver 30 y 33); el resto de pantallas no cambió. No hay maquetas, composables aislados ni estados inyectados. Los datos provienen de llamadas **simuladas** con números ficticios 555. Las vistas previas de Android Studio (`src/debug/.../Previews.kt`) **no** se usan como capturas.
+**Origen de todas:** la app real (APK de depuración de este proyecto) en el emulador `Medium_Phone_API_37.0` (Android 17, API 37, 1080×2400 a 420 dpi), tomadas con `adb exec-out screencap -p` (hora del emulador en UTC): el 12 de diciembre de 2026, las 01–25; el 13 de diciembre, las 26–29 (tras arrancar el emulador en frío) y las 30–36 (versión 1.2.0, opción «Borrar rechazos del registro»); y el 14 de diciembre, las 37–42 (versión 1.3.0, estadísticas y aviso fijo). Las capturas 01–29 son de la versión 1.1.0: la pantalla Privacidad ahora tiene una tarjeta más (ver 30 y 33), Historial empieza con la tarjeta «Estadísticas» (ver 37) y el texto de «Aviso de estado» en Ajustes cambió (ver 42); el resto de pantallas no cambió. No hay maquetas, composables aislados ni estados inyectados. Los datos provienen de llamadas **simuladas** con números ficticios 555. Las vistas previas de Android Studio (`src/debug/.../Previews.kt`) **no** se usan como capturas.
 
 Las imágenes de referencia de la especificación no se incluyen aquí.
 
@@ -39,3 +39,9 @@ Las imágenes de referencia de la especificación no se incluyen aquí.
 | 34_historial_borrado_activo_oscuro.png | Historial con la opción activa | Oscuro | Rechazo simulado guardado (dos últimos dígitos); ya no estaba en el registro de Android |
 | 35_privacidad_falta_permiso_oscuro.png | Privacidad: falta el permiso | Oscuro | Tras `pm revoke`; con «Conceder permiso» |
 | 36_diagnostico_borrado_oscuro.png | Diagnóstico | Oscuro | Línea «Borrado del registro» y conteo del proceso |
+| 37_historial_resumen_estadisticas_oscuro.png | Historial con la tarjeta «Estadísticas» | Oscuro | Versión 1.3.0. El registro del 13 de diciembre se hizo con la 1.2.0 y entró en los totales al actualizar (migración de la base) |
+| 38_estadisticas_totales_oscuro.png | Estadísticas: totales y últimos 30 días | Oscuro | Total, hoy, semana (desde el domingo), mes y año; solo la barra más alta lleva cifra |
+| 39_estadisticas_dia_y_hora_inspector_oscuro.png | Estadísticas: por día de la semana y por hora | Oscuro | Barra del lunes tocada: la línea del inspector da su cifra y las demás barras se atenúan |
+| 40_estadisticas_numeros_que_insisten_oscuro.png | Estadísticas: números que más insisten | Oscuro | Solo los dos últimos dígitos; el número completo se abre en una ventana protegida (`FLAG_SECURE`) con el teléfono desbloqueado |
+| 41_estadisticas_numeros_que_insisten_claro.png | Estadísticas: números que más insisten | Claro | Las barras usan el color de acción del tema claro |
+| 42_ajustes_aviso_fijo_oscuro.png | Ajustes: aviso de estado activado | Oscuro | Texto nuevo: el aviso queda fijo y vuelve tras reiniciar; se quita apagándolo aquí |

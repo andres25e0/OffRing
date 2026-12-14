@@ -2,6 +2,7 @@ package com.example.offring
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.offring.data.DataStoreSettingsRepository
@@ -21,7 +23,9 @@ import com.example.offring.domain.DecisionReason
 import com.example.offring.domain.Presentation
 import com.example.offring.domain.RoleStatus
 import com.example.offring.domain.SettingsMutations
+import com.example.offring.domain.StatsSlots
 import com.example.offring.platform.AndroidRoleGateway
+import com.example.offring.platform.NoticeBootReceiver
 import com.example.offring.service.TelecomCallMapper
 import com.example.offring.service.TelecomResponses
 import java.io.File
@@ -32,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,14 +50,16 @@ class ManifestAuditTest {
     private val pm = context.packageManager
 
     @Test
-    fun installedPackageRequestsOnlyNotificationsAndCallLogWrite() {
+    fun installedPackageRequestsOnlyNotificationsCallLogWriteAndBoot() {
         @Suppress("DEPRECATION")
         val info = pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val requested = info.requestedPermissions.orEmpty().toSet()
         // WRITE_CALL_LOG solo para OP-05 (opcional); la lectura del registro sigue prohibida.
+        // RECEIVE_BOOT_COMPLETED solo para restaurar el aviso fijo (D-45), con su receptor deshabilitado de fábrica.
         val allowed = setOf(
             Manifest.permission.POST_NOTIFICATIONS,
             Manifest.permission.WRITE_CALL_LOG,
+            Manifest.permission.RECEIVE_BOOT_COMPLETED,
             "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )
         assertTrue("Permisos inesperados: ${requested - allowed}", (requested - allowed).isEmpty())
@@ -61,9 +68,19 @@ class ManifestAuditTest {
             Manifest.permission.WRITE_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_SMS, Manifest.permission.RECORD_AUDIO, Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.SYSTEM_ALERT_WINDOW, Manifest.permission.WAKE_LOCK, Manifest.permission.FOREGROUND_SERVICE,
-            Manifest.permission.RECEIVE_BOOT_COMPLETED, Manifest.permission.SCHEDULE_EXACT_ALARM,
+            Manifest.permission.SCHEDULE_EXACT_ALARM,
         )
         forbidden.forEach { assertFalse(it, it in requested) }
+    }
+
+    @Test
+    fun bootReceiverIsPrivateAndDisabledByDefault() {
+        val component = ComponentName(context, NoticeBootReceiver::class.java)
+        @Suppress("DEPRECATION")
+        val receiver = pm.getReceiverInfo(component, PackageManager.MATCH_DISABLED_COMPONENTS)
+        assertFalse(receiver.exported)
+        // Valor del manifiesto, no el estado actual: solo se habilita mientras el aviso está activado.
+        assertFalse(receiver.enabled)
     }
 
     @Test
@@ -148,6 +165,71 @@ class HistoryDatabaseTest {
         assertEquals(1, dao.deleteAll())
         assertEquals(0, dao.count())
         db.close()
+    }
+
+    /** D-46 en el SQLite del dispositivo: suma sin UPSERT (Android 10 trae SQLite 3.22), resta y borrado. */
+    @Test
+    fun totalsAddSubtractAndClear() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), HistoryDatabase::class.java).build()
+        val totals = db.totals()
+        totals.increment(7)
+        totals.increment(7)
+        totals.increment(9)
+        assertEquals(listOf(7L to 2, 9L to 1), totals.observeAll().first().map { it.slot to it.calls })
+        assertEquals(1, totals.decrement(9))
+        assertEquals(1, totals.deleteIfEmpty(9))
+        assertEquals(0, totals.decrement(9))
+        assertEquals(0, totals.deleteIfEmpty(7))
+        assertEquals(1, totals.deleteAll())
+        assertTrue(totals.observeAll().first().isEmpty())
+        db.close()
+    }
+}
+
+/**
+ * 1.2.0 → 1.3.0: la base del historial gana los totales sin perder registros. Se crea un archivo
+ * con el esquema 1 tal como lo dejó 1.2.0 (app/schemas/…/1.json) y se abre con la base actual, igual
+ * que en un teléfono que se actualiza: Room aplica MIGRATION_1_2 y valida el esquema resultante.
+ * No usa MigrationTestHelper: room-testing 2.8.5 lee los JSON con kotlinx-serialization 1.8 y la app
+ * trae la 1.7.3 por savedstate, lo que en el dispositivo termina en AbstractMethodError.
+ */
+@RunWith(AndroidJUnit4::class)
+class HistoryMigrationTest {
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val name = "migracion-${System.nanoTime()}"
+
+    @After
+    fun deleteFile() {
+        context.deleteDatabase(name)
+    }
+
+    @Test
+    fun version1RecordsAreKeptAndCountedInTheNewTotals() {
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null).apply {
+            execSQL("CREATE TABLE IF NOT EXISTS `call_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `phoneNumber` TEXT NOT NULL, `timestampMillis` INTEGER NOT NULL, `reason` TEXT NOT NULL)")
+            execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'df43b3b1d577de011826bf0b8c77e194')")
+            execSQL("INSERT INTO call_log (phoneNumber, timestampMillis, reason) VALUES ('+525512345678', 1000, 'UNSAVED_NUMBER')")
+            execSQL("INSERT INTO call_log (phoneNumber, timestampMillis, reason) VALUES ('+525512345678', 2000, 'UNSAVED_NUMBER')")
+            execSQL("INSERT INTO call_log (phoneNumber, timestampMillis, reason) VALUES ('+525512345679', ${StatsSlots.SLOT_MILLIS * 5 + 10}, 'AREA_CODE_BLOCKED')")
+            version = 1
+            close()
+        }
+        val db = Room.databaseBuilder(context, HistoryDatabase::class.java, name)
+            .addMigrations(HistoryDatabase.MIGRATION_1_2)
+            .build()
+        try {
+            val sql = db.openHelper.writableDatabase
+            assertEquals(2, sql.version)
+            sql.query("SELECT COUNT(*) FROM call_log").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(3, cursor.getInt(0))
+            }
+            val totals = runBlocking { db.totals().observeAll().first() }
+            assertEquals(listOf(0L to 2, 5L to 1), totals.map { it.slot to it.calls })
+        } finally {
+            db.close()
+        }
     }
 }
 

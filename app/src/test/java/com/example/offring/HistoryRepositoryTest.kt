@@ -6,8 +6,10 @@ import com.example.offring.domain.DecisionReason
 import com.example.offring.domain.FilterSettings
 import com.example.offring.domain.HistoryPolicy
 import com.example.offring.domain.Rejection
+import com.example.offring.domain.StatsSlots
 import com.example.offring.fakes.FakeClock
 import com.example.offring.fakes.FakeRejectionDao
+import com.example.offring.fakes.FakeTotalsDao
 import com.example.offring.fakes.FakeSettingsRepository
 import com.example.offring.fakes.MEXICO_CITY
 import com.example.offring.fakes.millisAt
@@ -29,7 +31,8 @@ class HistoryRepositoryTest {
     private val enabled = FilterSettings(welcomed = true, confirmed = true, enabled = true, historyEnabled = true, historyEpoch = 1)
     private val settings = FakeSettingsRepository(enabled)
     private val dao = FakeRejectionDao()
-    private val repository = RoomHistoryRepository(settings, { dao }, clock)
+    private val totals = FakeTotalsDao()
+    private val repository = RoomHistoryRepository(settings, { dao }, clock, { totals })
     private val number = "+525512345678"
 
     @Test
@@ -156,5 +159,78 @@ class HistoryRepositoryTest {
             Rejection(2, number, 10, DecisionReason.UNSAVED_NUMBER),
         )
         assertEquals(listOf(2L, 1L), HistoryPolicy.visible(items, 10).map { it.id })
+    }
+
+    // --- Totales sin número de las estadísticas (D-46) ---
+
+    @Test
+    fun eachStoredRejectionAddsToItsQuarterHourTotal() = runTest {
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, enabled)
+        repository.record("+525598765432", clock.now + 60_000, DecisionReason.UNSAVED_NUMBER, enabled)
+        repository.record(number, clock.now + StatsSlots.SLOT_MILLIS, DecisionReason.AREA_CODE_BLOCKED, enabled)
+        assertEquals(mapOf(StatsSlots.of(clock.now) to 2, StatsSlots.of(clock.now + StatsSlots.SLOT_MILLIS) to 1), totals.rows.value)
+        assertEquals(listOf(2, 1), repository.observeTotals().first().map { it.calls })
+    }
+
+    @Test
+    fun withoutConsentNeitherRecordsNorTotalsAreStored() = runTest {
+        val off = enabled.copy(historyEnabled = false)
+        settings.state.value = off
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, off)
+        val captured = enabled
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, captured)
+        assertEquals(0, totals.total)
+    }
+
+    @Test
+    fun thePurgeKeepsTotalsAfterThirtyDays() = runTest {
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, enabled)
+        clock.now += HistoryPolicy.RETENTION_MS + 60_000
+        repository.purgeExpired()
+        assertEquals(0, dao.count())
+        assertEquals(1, totals.total)
+    }
+
+    @Test
+    fun deletingOneRecordSubtractsItFromTheTotals() = runTest {
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, enabled)
+        repository.record(number, clock.now + 1_000, DecisionReason.UNSAVED_NUMBER, enabled)
+        repository.delete(dao.rows.value.first().id.toLong())
+        assertEquals(mapOf(StatsSlots.of(clock.now) to 1), totals.rows.value)
+        repository.delete(dao.rows.value.single().id.toLong())
+        assertTrue("Un total en cero se elimina", totals.rows.value.isEmpty())
+        repository.delete(999)
+        assertTrue(totals.rows.value.isEmpty())
+    }
+
+    @Test
+    fun deleteAllResetAndTurningOffWithDeleteEraseTheTotals() = runTest {
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, enabled)
+        repository.deleteAll()
+        assertEquals(0, totals.total)
+
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, settings.snapshot())
+        repository.setEnabled(enabled = false, deletePrevious = false)
+        assertEquals("Conservar lo anterior también conserva los totales", 1, totals.total)
+        repository.setEnabled(enabled = false, deletePrevious = true)
+        assertEquals(0, totals.total)
+
+        repository.setEnabled(enabled = true, deletePrevious = false)
+        repository.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, settings.snapshot())
+        repository.resetAll()
+        assertEquals(0, totals.total)
+    }
+
+    @Test
+    fun recordAndTotalShareOneTransaction() = runTest {
+        var transactions = 0
+        val counted = RoomHistoryRepository(settings, { dao }, clock, { totals }) { block ->
+            transactions++
+            block()
+        }
+        counted.record(number, clock.now, DecisionReason.UNSAVED_NUMBER, enabled)
+        assertEquals(1, transactions)
+        assertEquals(1, dao.count())
+        assertEquals(1, totals.total)
     }
 }

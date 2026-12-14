@@ -20,6 +20,7 @@ import com.example.offring.domain.SettingsMutations
 import com.example.offring.fakes.FakeClock
 import com.example.offring.fakes.FakeFaultStore
 import com.example.offring.fakes.FakeRejectionDao
+import com.example.offring.fakes.FakeTotalsDao
 import com.example.offring.fakes.FakeSettingsRepository
 import com.example.offring.fakes.ManualScheduler
 import java.util.Collections
@@ -35,7 +36,8 @@ class ScreeningCoordinatorTest {
     private val clock = FakeClock()
     private val settings = FakeSettingsRepository(FilterSettings(welcomed = true, confirmed = true, enabled = true))
     private val dao = FakeRejectionDao()
-    private val history = RoomHistoryRepository(settings, { dao }, clock)
+    private val totals = FakeTotalsDao()
+    private val history = RoomHistoryRepository(settings, { dao }, clock, { totals })
     private val faults = FakeFaultStore()
     private val scheduler = ManualScheduler()
     private val attempts = SecondAttemptMemory()

@@ -13,12 +13,21 @@
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
 
     <!--
+        Aviso de estado fijo (D-45, desde 1.3.0): solo para volver a mostrarlo al reiniciar. Su receptor
+        está deshabilitado de fábrica y solo se habilita mientras el usuario tiene el aviso activado.
+    -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
         La telefonía no se exige para instalar: si el sistema no ofrece el rol de filtrado, la app lo
         detecta al abrir y muestra «Filtrado no disponible» (RF-01). Sin restricciones por marca.
     -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
-    <!-- Exclusiones explícitas (PR-03, salvo WRITE_CALL_LOG para OP-05): ninguna dependencia puede añadirlas. -->
+    <!--
+        Exclusiones explícitas (PR-03, salvo WRITE_CALL_LOG para OP-05 y RECEIVE_BOOT_COMPLETED para el
+        aviso fijo): ninguna dependencia puede añadirlas.
+    -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
@@ -37,7 +46,6 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
@@ -78,6 +86,17 @@
         <receiver
             android:name=".platform.NoticeDismissReceiver"
             android:exported="false" />
+
+        <!-- D-45: deshabilitado de fábrica; se habilita solo mientras el aviso de estado está activado. -->
+        <receiver
+            android:name=".platform.NoticeBootReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- OP-04: deshabilitado de fábrica; se habilita solo desde Ajustes > Funciones opcionales. -->
         <service

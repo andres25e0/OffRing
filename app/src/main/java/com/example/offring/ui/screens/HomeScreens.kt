@@ -66,6 +66,8 @@ class HomeActions(
     val onOpenPrivacy: () -> Unit,
     val onOpenDiagnostics: () -> Unit,
     val onOpenHelp: () -> Unit,
+    val onOpenDeviceSetup: () -> Unit,
+    val onDismissDeviceTips: () -> Unit,
 )
 
 private val homeFeedback = setOf(
@@ -122,6 +124,8 @@ fun HomeScreen(state: UiState, actions: HomeActions) {
                 QuietButton(stringResource(R.string.action_open_diagnostics), actions.onOpenDiagnostics)
             }
         }
+
+        DeviceHomeCard(state, actions.onOpenDeviceSetup, actions.onDismissDeviceTips)
 
         HistorySummaryCard(state, actions)
 

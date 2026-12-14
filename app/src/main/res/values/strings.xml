@@ -141,9 +141,9 @@
     <string name="history_delete_all">Borrar historial</string>
     <string name="history_delete_title">¿Borrar los registros?</string>
     <plurals name="history_delete_body">
-        <item quantity="one">Se borrará %1$d registro de OffRing. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
-        <item quantity="many">Se borrarán %1$d registros de OffRing. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
-        <item quantity="other">Se borrarán %1$d registros de OffRing. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
+        <item quantity="one">Se borrará %1$d registro de OffRing y las estadísticas. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
+        <item quantity="many">Se borrarán %1$d registros de OffRing y las estadísticas. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
+        <item quantity="other">Se borrarán %1$d registros de OffRing y las estadísticas. Android administra su propio registro de llamadas por separado. Esta acción no se puede deshacer.</item>
     </plurals>
     <string name="detail_title">Detalle del rechazo</string>
     <string name="detail_number">Número</string>
@@ -152,7 +152,74 @@
     <string name="detail_result_note">OffRing solicitó el rechazo a Android; el resultado final depende del sistema y del operador.</string>
     <string name="detail_delete">Borrar este registro</string>
     <string name="detail_delete_title">¿Borrar este registro?</string>
-    <string name="detail_delete_body">Se borrará de OffRing. El registro de llamadas de Android es independiente. Esta acción no se puede deshacer.</string>
+    <string name="detail_delete_body">Se borrará de OffRing y dejará de contar en las estadísticas. El registro de llamadas de Android es independiente. Esta acción no se puede deshacer.</string>
+
+    <string name="history_delete_stats_only">Se borrarán las estadísticas guardadas. Esta acción no se puede deshacer.</string>
+
+    <!-- Estadísticas (D-46): calculadas en el teléfono con el historial y sus totales sin números -->
+    <string name="stats_title">Estadísticas</string>
+    <plurals name="stats_total_caption">
+        <item quantity="one">llamada rechazada en total</item>
+        <item quantity="many">llamadas rechazadas en total</item>
+        <item quantity="other">llamadas rechazadas en total</item>
+    </plurals>
+    <string name="stats_summary_line">Hoy %1$s · Esta semana %2$s · Este mes %3$s</string>
+    <string name="stats_open">Ver estadísticas</string>
+    <string name="stats_since">Desde el %1$s</string>
+    <string name="stats_today">Hoy</string>
+    <string name="stats_week">Esta semana</string>
+    <string name="stats_month">Este mes</string>
+    <string name="stats_year">Este año</string>
+    <string name="stats_few_data">Aún hay pocos rechazos: las tendencias se afinan con el tiempo.</string>
+    <string name="stats_recent_title">Últimos 30 días</string>
+    <string name="stats_recent_average">Promedio: %1$s al día · %2$d de 30 días con rechazos</string>
+    <plurals name="stats_record_day">
+        <item quantity="one">Día con más rechazos: %2$s, con %1$s</item>
+        <item quantity="many">Día con más rechazos: %2$s, con %1$s</item>
+        <item quantity="other">Día con más rechazos: %2$s, con %1$s</item>
+    </plurals>
+    <string name="stats_weekday_title">Por día de la semana</string>
+    <string name="stats_hour_title">Por hora del día</string>
+    <string name="stats_hour_range">%1$s a %2$s</string>
+    <string name="stats_hour_axis">%1$d h</string>
+    <string name="stats_peak_single">Más rechazos: %1$s (%2$s).</string>
+    <string name="stats_peak_pair">Más rechazos: %1$s y %2$s (%3$s cada uno).</string>
+    <string name="stats_peak_many_days">Varios días empatan con %1$s rechazos.</string>
+    <string name="stats_peak_many_hours">Varias horas empatan con %1$s rechazos.</string>
+    <string name="stats_inspect_hint">Toca una barra para ver su cifra.</string>
+    <plurals name="stats_bar_value">
+        <item quantity="one">%1$s · %2$s rechazo</item>
+        <item quantity="many">%1$s · %2$s rechazos</item>
+        <item quantity="other">%1$s · %2$s rechazos</item>
+    </plurals>
+    <string name="stats_show_table">Ver cifras</string>
+    <string name="stats_hide_table">Ocultar cifras</string>
+    <string name="stats_chart_description">Gráfica de barras: %1$s. %2$s.</string>
+    <string name="stats_chart_description_rest">Gráfica de barras: %1$s. %2$s. Los demás, sin rechazos.</string>
+    <string name="stats_chart_empty">Gráfica de barras: %1$s. Sin rechazos.</string>
+    <string name="stats_repeated_title">Números que más insisten</string>
+    <string name="stats_repeated_body">Últimos 30 días, con dos rechazos o más. Toca uno para ver el número completo.</string>
+    <string name="stats_repeated_none">Ningún número te llamó más de una vez en los últimos 30 días.</string>
+    <plurals name="stats_repeated_row">
+        <item quantity="one">%1$s rechazo · último: %2$s</item>
+        <item quantity="many">%1$s rechazos · último: %2$s</item>
+        <item quantity="other">%1$s rechazos · último: %2$s</item>
+    </plurals>
+    <string name="stats_repeated_row_description">Número terminado en %1$s. %2$s.</string>
+    <plurals name="stats_distinct">
+        <item quantity="one">%1$s número distinto en los últimos 30 días.</item>
+        <item quantity="many">%1$s números distintos en los últimos 30 días.</item>
+        <item quantity="other">%1$s números distintos en los últimos 30 días.</item>
+    </plurals>
+    <string name="stats_repeated_detail_title">Número que insiste</string>
+    <string name="stats_repeated_count">Rechazos en 30 días</string>
+    <string name="stats_repeated_first">Primer rechazo</string>
+    <string name="stats_repeated_last">Último rechazo</string>
+    <string name="stats_repeated_detail_note">Si es alguien que conoces, guárdalo en Contactos: sus próximas llamadas sonarán.</string>
+    <string name="stats_empty_title">Aún no hay rechazos para analizar</string>
+    <string name="stats_empty_body">Cuando OffRing rechace llamadas, aquí verás los totales, los días y las horas con más llamadas y los números que más insisten.</string>
+    <string name="stats_off_body">Las estadísticas usan el historial. Actívalo en Privacidad para empezar a contar desde ese momento.</string>
+    <string name="stats_note">Todo se calcula en este teléfono. Los totales no guardan números y se conservan después de los 30 días del historial; los números que insisten salen solo de esos 30 días. La semana empieza el %1$s. Al borrar el historial o restablecer la app también se borran las estadísticas.</string>
 
     <!-- Mensajes de resultado -->
     <string name="feedback_save_failed">No se pudo guardar el cambio. Intenta de nuevo.</string>
@@ -182,7 +249,7 @@
     <string name="appearance_light">Claro</string>
     <string name="appearance_dark">Oscuro</string>
     <string name="settings_notices">Aviso de estado</string>
-    <string name="settings_notices_body">Opcional, silencioso y sin números. Refleja el último estado comprobado. Puedes descartarlo; el filtro sigue funcionando.</string>
+    <string name="settings_notices_body">Opcional, silencioso y sin números. Queda fijo en la barra de notificaciones con el último estado comprobado, también después de reiniciar. Para quitarlo, apágalo aquí; el filtro funciona igual sin él.</string>
     <string name="settings_more">Más opciones</string>
     <string name="settings_privacy">Privacidad</string>
     <string name="settings_privacy_summary">Historial y datos guardados en el teléfono</string>
@@ -205,10 +272,10 @@
     <!-- Privacidad -->
     <string name="privacy_title">Privacidad</string>
     <string name="privacy_save_history">Guardar historial</string>
-    <string name="privacy_history_on_summary">Se guardan los próximos rechazos hasta 30 días en este teléfono.</string>
+    <string name="privacy_history_on_summary">Se guardan los próximos rechazos hasta 30 días en este teléfono, y sus totales sin números para las estadísticas.</string>
     <string name="privacy_history_off_summary">El filtro funciona sin guardar números en la aplicación.</string>
     <string name="privacy_enable_title">¿Guardar próximos rechazos?</string>
-    <string name="privacy_enable_body">Para que puedas revisar qué se rechazó, OffRing guardará número, fecha, hora y motivo en el espacio privado de este teléfono hasta 30 días. No se importan llamadas anteriores ni se envía nada fuera del teléfono. Puedes borrar registros o apagar el historial cuando quieras.</string>
+    <string name="privacy_enable_body">Para que puedas revisar qué se rechazó, OffRing guardará número, fecha, hora y motivo en el espacio privado de este teléfono hasta 30 días. Para las estadísticas también contará los rechazos por día y hora, sin números; esos totales se conservan hasta que borres el historial. No se importan llamadas anteriores ni se envía nada fuera del teléfono. Puedes borrar registros o apagar el historial cuando quieras.</string>
     <string name="privacy_enable_action">Guardar próximos rechazos</string>
     <string name="privacy_disable_title">¿Apagar el historial?</string>
     <plurals name="privacy_disable_body">
@@ -230,12 +297,12 @@
     <string name="call_log_android_log">Los rechazos se borran del registro de llamadas del teléfono. Las llamadas que sí sonaron siguen ahí.</string>
     <string name="privacy_local_title">Datos en el dispositivo</string>
     <string name="privacy_local_body">Sin cuenta, anuncios, rastreo ni servidores. La app no tiene permiso de internet. Los datos se excluyen de copias de seguridad y transferencias. Android puede conservar su propio registro de llamadas.</string>
-    <string name="privacy_notice_text">Puedes usar OffRing sin crear una cuenta. Android identifica las llamadas que debe enviarnos y la decisión se toma en tu teléfono. No leemos ni copiamos tu agenda, y la app no tiene permiso de internet.\n\nSi activas el historial, guardamos el número, la fecha, la hora y el motivo de cada solicitud de rechazo en el espacio privado de este dispositivo. Los eventos de más de 30 días se eliminan al consultar o al guardar. Puedes borrar uno o todos en Historial. Al apagarlo puedes conservar o borrar lo anterior. Con el historial apagado no se guardan números, huellas ni contadores.\n\nSi activas excepciones o reglas, se guardan solo los números completos, ladas y horarios que tú escribas. El segundo intento usa una huella temporal en memoria durante 3 minutos y no se escribe en disco.\n\nSi activas «Borrar rechazos del registro», Android te pide permiso para el registro de llamadas. OffRing solo usa la escritura: borra del registro del teléfono las llamadas que rechazó después de activarla y no puede leer el registro. Esos rechazos quedan solo en el historial de OffRing, hasta 30 días. Puedes apagarla en Privacidad y quitar el permiso en la ficha de la app.\n\nNo hay anuncios, rastreadores, servidores ni análisis remotos. Los datos están excluidos de copias y transferencias de Android. El diagnóstico conserva solo el último código de fallo técnico, sin número ni fecha de llamada.\n\nFuera de esa opción, Android y la app Teléfono administran su registro por separado; borrar en OffRing no lo elimina. Restablecer desactiva el filtro y borra los datos locales; la autorización se retira por separado en las apps predeterminadas de Android.</string>
+    <string name="privacy_notice_text">Puedes usar OffRing sin crear una cuenta. Android identifica las llamadas que debe enviarnos y la decisión se toma en tu teléfono. No leemos ni copiamos tu agenda, y la app no tiene permiso de internet.\n\nSi activas el historial, guardamos el número, la fecha, la hora y el motivo de cada solicitud de rechazo en el espacio privado de este dispositivo. Los eventos de más de 30 días se eliminan al consultar o al guardar. Para las estadísticas también contamos los rechazos por día y hora, sin números; esos totales se conservan hasta que borres el historial. Puedes borrar uno o todos los registros en Historial. Al apagarlo puedes conservar o borrar lo anterior. Con el historial apagado no se guardan números, huellas ni contadores.\n\nSi activas excepciones o reglas, se guardan solo los números completos, ladas y horarios que tú escribas. El segundo intento usa una huella temporal en memoria durante 3 minutos y no se escribe en disco.\n\nSi activas «Borrar rechazos del registro», Android te pide permiso para el registro de llamadas. OffRing solo usa la escritura: borra del registro del teléfono las llamadas que rechazó después de activarla y no puede leer el registro. Esos rechazos quedan solo en el historial de OffRing, hasta 30 días. Puedes apagarla en Privacidad y quitar el permiso en la ficha de la app.\n\nNo hay anuncios, rastreadores, servidores ni análisis remotos. Los datos están excluidos de copias y transferencias de Android. El diagnóstico conserva solo el último código de fallo técnico, sin número ni fecha de llamada.\n\nFuera de esa opción, Android y la app Teléfono administran su registro por separado; borrar en OffRing no lo elimina. Restablecer desactiva el filtro y borra los datos locales; la autorización se retira por separado en las apps predeterminadas de Android.</string>
 
     <!-- Ayuda -->
     <string name="help_title">Ayuda y límites del filtro</string>
     <string name="help_how_title">Cómo funciona</string>
-    <string name="help_how_body">Activa una vez el filtro y Android lo llamará al recibir cada llamada. Puedes cerrar la app. No necesitas internet, avisos, fijar la app en recientes ni batería sin restricciones.</string>
+    <string name="help_how_body">Activa una vez el filtro y Android lo llamará al recibir cada llamada. Puedes cerrar la app. No necesitas internet ni avisos. En Samsung y Xiaomi revisa «Ajustes para tu teléfono»: su ahorro de batería puede detener las apps que no abres.</string>
     <string name="help_contacts_title">Tus contactos</string>
     <string name="help_contacts_body">Android reconoce a tus contactos y no los entrega al filtro. OffRing no lee tu agenda. Al guardar o eliminar un número, espera a que Android lo reconozca y compruébalo con una llamada autorizada.</string>
     <string name="help_limits_title">Qué no se filtra</string>
@@ -246,6 +313,46 @@
     <string name="help_pause_body">La pausa usa la fecha y hora del teléfono: cambiar el reloj a mano puede acortarla o alargarla. Al vencer, la siguiente llamada se evalúa sin abrir la app y sin alarmas.</string>
     <string name="help_test_title">Prueba inicial</string>
     <string name="help_test_body">Usa dos líneas autorizadas: una guardada en contactos y otra sin guardar. Activa el filtro, cierra la app y llama desde cada una. La primera debe sonar y la segunda recibir una solicitud de rechazo antes del timbre. Repite después de guardar y eliminar el número de prueba. OffRing nunca hace llamadas por su cuenta.</string>
+
+    <!-- Ajustes para tu teléfono (D-44): Samsung y Xiaomi. Rutas sin verificar en equipo físico. -->
+    <string name="device_setup_title">Ajustes para tu teléfono</string>
+    <string name="device_setup_summary">Batería e inicio automático en Samsung y Xiaomi</string>
+    <string name="device_setup_intro">Android abre OffRing en cada llamada, aunque la app esté cerrada. Samsung y Xiaomi ahorran batería deteniendo las apps que no abres, y OffRing casi nunca se abre. Estos ajustes lo evitan y no aumentan el consumo: OffRing solo trabaja cuando entra una llamada.</string>
+    <string name="device_brand_title">Marca del teléfono</string>
+    <string name="device_brand_samsung">Samsung (One UI)</string>
+    <string name="device_brand_xiaomi">Xiaomi, Redmi o POCO (MIUI o HyperOS)</string>
+    <string name="device_brand_other">Otra marca</string>
+    <string name="device_brand_detected">Este teléfono</string>
+    <string name="device_status_restricted_title">Android limita a OffRing en segundo plano</string>
+    <string name="device_status_restricted_body">La batería de OffRing está en «Restringida». Cámbiala en la ficha de la app, como se indica abajo.</string>
+    <string name="device_status_ok">Android no limita a OffRing en segundo plano. La gestión de energía propia de la marca no siempre se puede detectar desde la app: revisa los pasos de abajo.</string>
+    <string name="device_samsung_battery_title">1. Batería sin restricción</string>
+    <string name="device_samsung_battery_body">En la ficha de OffRing, toca Batería y elige «Sin restricciones» u «Optimizada». No elijas «Restringida»: One UI la pondría en suspensión profunda.</string>
+    <string name="device_samsung_sleep_title">2. Que nunca se suspenda</string>
+    <string name="device_samsung_sleep_body">Ajustes › Batería › Límites de uso en segundo plano › Aplicaciones que nunca se suspenden › Añadir › OffRing. One UI suspende por su cuenta las apps que no abres en varios días. En One UI 5, Batería está dentro de «Batería y mantenimiento del dispositivo».</string>
+    <string name="device_samsung_contacts_title">Contactos en Carpeta segura</string>
+    <string name="device_samsung_contacts_body">Un número guardado solo dentro de Carpeta segura puede contar como no guardado. Guárdalo también en Contactos.</string>
+    <string name="device_xiaomi_autostart_title">1. Inicio automático</string>
+    <string name="device_xiaomi_autostart_body">Actívalo para OffRing. MIUI y HyperOS lo traen apagado y pueden impedir que Android abra OffRing cuando entra una llamada. También permite que el aviso de estado vuelva a aparecer al reiniciar.</string>
+    <string name="device_xiaomi_battery_title">2. Ahorro de batería sin restricciones</string>
+    <string name="device_xiaomi_battery_body">En la ficha de OffRing, toca Ahorro de batería y elige «Sin restricciones».</string>
+    <string name="device_xiaomi_recents_title">3. Recientes (opcional)</string>
+    <string name="device_xiaomi_recents_body">Si usas «Limpiar» en recientes, bloquea OffRing para que no se cierre: mantén pulsada su tarjeta y toca el candado.</string>
+    <string name="device_xiaomi_contacts_title">Contactos en Segundo espacio</string>
+    <string name="device_xiaomi_contacts_body">Los contactos del Segundo espacio no se ven desde el espacio principal: ahí cuentan como no guardados.</string>
+    <string name="device_other_battery_title">Batería de OffRing</string>
+    <string name="device_other_battery_body">En la ficha de OffRing, no elijas una opción de batería «Restringida». Si tu marca tiene listas de apps en suspensión o de inicio automático, deja fuera a OffRing.</string>
+    <string name="device_check_title">Compruébalo con una llamada</string>
+    <string name="device_check_body">Cierra OffRing y pide que te llamen desde un número que no tengas guardado: no debe sonar. Con el historial activado, el rechazo aparece en Historial. Repite la prueba unos días después, cuando el teléfono ya haya tenido tiempo de suspender la app.</string>
+    <string name="action_open_autostart">Abrir inicio automático</string>
+    <string name="home_device_tips_title_samsung">Ajustes recomendados para tu Samsung</string>
+    <string name="home_device_tips_title_xiaomi">Ajustes recomendados para tu Xiaomi</string>
+    <string name="home_device_tips_body">Su ahorro de batería puede detener a OffRing si no la abres en días. Son dos ajustes y no aumentan el consumo.</string>
+    <string name="home_device_restricted_title">Tu teléfono limita a OffRing</string>
+    <string name="home_device_restricted_body">Su batería está en «Restringida». Así, el teléfono podría no despertar a OffRing cuando entra una llamada, y esa llamada sonaría.</string>
+    <string name="action_view_device_setup">Ver los ajustes</string>
+    <string name="action_device_tips_done">Ya los revisé</string>
+    <string name="action_fix_restriction">Ver cómo quitarla</string>
 
     <!-- Diagnóstico -->
     <string name="diag_title">Diagnóstico del dispositivo</string>
@@ -286,7 +393,7 @@
     <string name="bucket_rare">Uso poco frecuente</string>
     <string name="bucket_restricted">Restringida</string>
     <string name="bucket_other">Otro</string>
-    <string name="diag_battery_note">OffRing no necesita batería sin restricciones: Android lo invoca solo cuando entra una llamada. Si «Restricción en segundo plano» dice Sí, revisa la ficha de la app.</string>
+    <string name="diag_battery_note">OffRing solo trabaja cuando entra una llamada: quitarle restricciones de batería no aumenta el consumo. Android deja que Telecom la despierte aunque esté «Restringida», pero Samsung y Xiaomi pueden impedirlo; en esas marcas conviene quitar la restricción (ver «Ajustes para tu teléfono»).</string>
     <string name="diag_latency_title">Tiempo de decisión</string>
     <string name="diag_latency_none">Aún no hay decisiones desde que se inició este proceso.</string>
     <string name="diag_latency_last">Última respuesta: %1$s ms (%2$s).</string>
@@ -304,9 +411,9 @@
     <string name="fault_history_write_failed">No se pudo guardar un rechazo en el historial; el rechazo sí se solicitó.</string>
     <string name="fault_technical">Error técnico inesperado; se dejó pasar la llamada.</string>
     <string name="diag_help_title">Ayuda para tu teléfono</string>
-    <string name="diag_help_samsung">Samsung (One UI): la selección está en Ajustes, Aplicaciones, Elegir aplicaciones predeterminadas, App de ID de llamada y spam. Si el filtro falla con la app cerrada, revisa en Ajustes, Cuidado del dispositivo, Batería, Límites de uso en segundo plano que OffRing no esté en «Aplicaciones en suspensión profunda». El bloqueo de números privados está en la app Teléfono, Ajustes, Bloquear números.</string>
-    <string name="diag_help_xiaomi">Xiaomi, Redmi o POCO (MIUI o HyperOS): la selección está en Ajustes, Aplicaciones, Administrar aplicaciones, menú, Aplicaciones predeterminadas, Identificador de llamadas y spam. Si el filtro falla con la app cerrada, revisa en la ficha de OffRing las opciones Inicio automático y Ahorro de batería. El bloqueo de privados está en los ajustes de la app Teléfono.</string>
-    <string name="diag_help_other">Busca en los ajustes de Android las apps predeterminadas y la opción de identificación y filtrado de llamadas. Si el filtro falla con la app cerrada, revisa las restricciones de batería en la ficha de OffRing.</string>
+    <string name="diag_help_samsung">Samsung (One UI): la selección está en Ajustes, Aplicaciones, Elegir aplicaciones predeterminadas, App de ID de llamada y spam. Para que filtre con la app cerrada, revisa «Ajustes para tu teléfono». El bloqueo de números privados está en la app Teléfono, Ajustes, Bloquear números.</string>
+    <string name="diag_help_xiaomi">Xiaomi, Redmi o POCO (MIUI o HyperOS): la selección está en Ajustes, Aplicaciones, Administrar aplicaciones, menú, Aplicaciones predeterminadas, Identificador de llamadas y spam. Para que filtre con la app cerrada, revisa «Ajustes para tu teléfono». El bloqueo de privados está en los ajustes de la app Teléfono.</string>
+    <string name="diag_help_other">Busca en los ajustes de Android las apps predeterminadas y la opción de identificación y filtrado de llamadas. Si el filtro falla con la app cerrada, revisa «Ajustes para tu teléfono».</string>
     <string name="diag_unverified_paths">Los nombres de menú cambian según modelo y versión. Estas rutas no están verificadas en todos los equipos.</string>
     <string name="diag_test_title">Prueba con una llamada autorizada</string>
     <string name="diag_test_body">Para comprobar el filtro necesitas otra línea que controles. OffRing no hace llamadas ni pruebas por su cuenta. Sigue la prueba inicial de Ayuda.</string>
@@ -389,7 +496,7 @@
 
     <!-- Aviso de estado y botón rápido -->
     <string name="notice_channel">Estado del filtro</string>
-    <string name="notice_channel_description">Aviso silencioso con el último estado comprobado. Nunca muestra números.</string>
+    <string name="notice_channel_description">Aviso fijo y silencioso con el último estado comprobado. Nunca muestra números.</string>
     <string name="notice_text">Último estado comprobado. Abre OffRing para verificarlo.</string>
     <string name="notice_paused_text">Se permiten todos los números durante la pausa.</string>
     <string name="notice_public_text">Estado del filtro</string>

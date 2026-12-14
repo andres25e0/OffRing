@@ -2,6 +2,8 @@ package com.example.offring.fakes
 
 import com.example.offring.data.RejectionDao
 import com.example.offring.data.RejectionEntity
+import com.example.offring.data.RejectionTotalEntity
+import com.example.offring.data.RejectionTotalsDao
 import com.example.offring.data.SettingsRepository
 import com.example.offring.domain.AppClock
 import com.example.offring.domain.CallLogEraser
@@ -107,6 +109,41 @@ class FakeRejectionDao : RejectionDao {
     }
 
     override suspend fun count(): Int = rows.value.size
+
+    override suspend fun find(id: Int): RejectionEntity? = rows.value.firstOrNull { it.id == id }
+}
+
+/** Totales sin número (D-46) con la misma semántica que las consultas de Room. */
+class FakeTotalsDao : RejectionTotalsDao {
+    val rows = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val total: Int get() = rows.value.values.sum()
+
+    override suspend fun increment(slot: Long) {
+        rows.value = rows.value + (slot to (rows.value[slot] ?: 0) + 1)
+    }
+
+    override suspend fun decrement(slot: Long): Int {
+        val calls = rows.value[slot] ?: return 0
+        if (calls <= 0) return 0
+        rows.value = rows.value + (slot to calls - 1)
+        return 1
+    }
+
+    override suspend fun deleteIfEmpty(slot: Long): Int {
+        val calls = rows.value[slot] ?: return 0
+        if (calls > 0) return 0
+        rows.value = rows.value - slot
+        return 1
+    }
+
+    override fun observeAll(): Flow<List<RejectionTotalEntity>> =
+        rows.map { map -> map.entries.sortedBy { it.key }.map { RejectionTotalEntity(it.key, it.value) } }
+
+    override suspend fun deleteAll(): Int {
+        val before = rows.value.size
+        rows.value = emptyMap()
+        return before
+    }
 }
 
 class FakeRoleGateway(var current: RoleStatus = RoleStatus.HELD) : RoleGateway {

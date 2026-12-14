@@ -1,6 +1,7 @@
 package com.example.offring
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.offring.data.DataStoreSettingsRepository
 import com.example.offring.data.HistoryDatabase
 import com.example.offring.data.HistoryRepository
@@ -41,7 +42,13 @@ class AppContainer(context: Context) {
 
     private val database by lazy { HistoryDatabase.create(appContext) }
 
-    val history: HistoryRepository = RoomHistoryRepository(settings, { database.rejections() }, clock)
+    val history: HistoryRepository = RoomHistoryRepository(
+        settings = settings,
+        dao = { database.rejections() },
+        clock = clock,
+        totals = { database.totals() },
+        transaction = { block -> database.withTransaction { block() } },
+    )
 
     val role = AndroidRoleGateway(appContext)
 

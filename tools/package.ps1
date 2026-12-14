@@ -1,20 +1,22 @@
 <#
 .SYNOPSIS
-  Empaqueta el proyecto importable en entregables\ y copia el APK de depuración con su SHA-256.
+  Empaqueta el proyecto importable en entregables\ y copia los APK de depuración y release con su SHA-256.
 
 .DESCRIPTION
   Compatible con Windows PowerShell 5.1 y PowerShell 7. Incluye solo fuentes, recursos, Gradle
   Wrapper, documentación y herramientas. Excluye cachés y archivos de compilación (build, .gradle,
   .idea, .kotlin), local.properties, tmp, entregables, llaves y credenciales. Antes de terminar
   abre el ZIP y comprueba entradas obligatorias, entradas prohibidas y rutas personales en
-  archivos de texto. No firma ni publica nada.
+  archivos de texto. No firma ni publica nada: el release ya viene firmado por Gradle con la llave de
+  depuración (DECISIONES D-07).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\package.ps1
 #>
 param(
     [string]$ZipName = "OffRing-SoloContactos-proyecto.zip",
-    [string]$ApkName = "OffRing-SoloContactos-debug.apk"
+    [string]$ApkName = "OffRing-SoloContactos-debug.apk",
+    [string]$ReleaseApkName = "OffRing-SoloContactos-release.apk"
 )
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
@@ -100,15 +102,25 @@ $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerIn
 $lines += "$zipHash  $ZipName"
 Write-Host "ZIP verificado: $($names.Count) entradas, $((Get-Item -LiteralPath $zipPath).Length) bytes"
 
-$apk = Join-Path $root "app/build/outputs/apk/debug/app-debug.apk"
-if (Test-Path -LiteralPath $apk) {
-    $apkOut = Join-Path $out $ApkName
-    Copy-Item -LiteralPath $apk -Destination $apkOut -Force
-    $apkHash = (Get-FileHash -LiteralPath $apkOut -Algorithm SHA256).Hash.ToLowerInvariant()
-    $lines += "$apkHash  $ApkName"
-    Write-Host "APK copiado: $((Get-Item -LiteralPath $apkOut).Length) bytes"
-} else {
-    Write-Host "No hay APK de depuración: ejecuta gradlew.bat :app:assembleDebug y vuelve a empaquetar."
+# Copia cada APK solo si existe; si falta uno, se dice y se sigue con el otro.
+$apks = @(
+    @{ Source = "app/build/outputs/apk/debug/app-debug.apk"; Name = $ApkName; Task = ":app:assembleDebug" },
+    @{ Source = "app/build/outputs/apk/release/app-release.apk"; Name = $ReleaseApkName; Task = ":app:assembleRelease" }
+)
+foreach ($a in $apks) {
+    $apk = Join-Path $root $a.Source
+    $apkOut = Join-Path $out $a.Name
+    if (Test-Path -LiteralPath $apk) {
+        Copy-Item -LiteralPath $apk -Destination $apkOut -Force
+        $apkHash = (Get-FileHash -LiteralPath $apkOut -Algorithm SHA256).Hash.ToLowerInvariant()
+        $lines += "$apkHash  $($a.Name)"
+        Write-Host "APK copiado: $($a.Name), $((Get-Item -LiteralPath $apkOut).Length) bytes"
+    } else {
+        # Una copia vieja no debe quedar junto a hashes nuevos.
+        if (Test-Path -LiteralPath $apkOut) { Remove-Item -LiteralPath $apkOut -Force }
+        Write-Host "No hay $($a.Source): ejecuta gradlew.bat $($a.Task) y vuelve a empaquetar."
+    }
 }
-$lines | Set-Content -LiteralPath (Join-Path $out "SHA256SUMS.txt") -Encoding ASCII
+# Saltos LF: así `sha256sum -c SHA256SUMS.txt` también funciona en Linux, macOS y Git Bash.
+[System.IO.File]::WriteAllText((Join-Path $out "SHA256SUMS.txt"), (($lines -join "`n") + "`n"), [System.Text.Encoding]::ASCII)
 $lines | ForEach-Object { Write-Host $_ }

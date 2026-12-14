@@ -69,8 +69,10 @@ data class FilterSettings(
     val callLogCleanup: Boolean = false,
     val callLogCleanupSinceMillis: Long = 0L,
     val appearance: Appearance = Appearance.SYSTEM,
+    /** Aviso de estado fijo (D-45): permanece hasta que el usuario lo apague en Ajustes. */
     val noticesEnabled: Boolean = false,
-    val noticeDismissed: Boolean = false,
+    /** Inicio deja de recomendar los ajustes del fabricante (Samsung o Xiaomi); restablecer lo devuelve. */
+    val deviceTipsDismissed: Boolean = false,
     val optional: OptionalRules = OptionalRules(),
 )
 

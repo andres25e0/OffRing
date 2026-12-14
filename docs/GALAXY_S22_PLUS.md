@@ -93,3 +93,17 @@ adb shell content query --uri content://call_log/calls --projection _id:date:typ
 5. Llama desde un contacto guardado: su llamada debe seguir en Recientes.
 
 **Riesgo propio de One UI:** si el rechazo sigue en Recientes después de 10 s con el permiso concedido y Diagnóstico muestra 0 entradas borradas, el registro de Samsung no guarda el componente del filtro o el motivo del bloqueo. La app no borra por número (para no tocar llamadas ajenas), así que en ese equipo la opción no tendrá efecto: anótalo en la matriz. Si Teléfono de Samsung guarda además su propia lista de bloqueadas, esa lista queda fuera del alcance de la app.
+
+## 9. Versión 1.3.0: APK release, aviso fijo, estadísticas y ajustes del teléfono
+
+Corresponde al caso 09 de PRUEBAS.md §6.
+
+1. **APK release** (optimizado y sin registro de latencia). Se instala encima de la versión de depuración y conserva el rol y los datos, porque tiene la misma firma (DECISIONES D-07). Para medir la latencia (sección 5), vuelve a instalar la de depuración.
+
+```powershell
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+2. **Ajustes para tu teléfono:** con la protección activa, Inicio muestra «Ajustes recomendados para tu Samsung». Sigue los pasos: batería de OffRing «Sin restricciones» u «Optimizada» (el botón abre la ficha de la app) y OffRing en «Aplicaciones que nunca se suspenden». Anota si tu versión de One UI usa otros nombres. «Ya los revisé» oculta la tarjeta. Si después eliges «Restringida», Inicio debe mostrar la advertencia «Tu teléfono limita a OffRing»; aun así, anota si se siguen rechazando las llamadas.
+3. **Aviso fijo:** Ajustes › Aviso de estado. En Android 13 o anterior no se puede deslizar. En Android 14 o superior sí, pero debe volver al momento; «Borrar todo» no debe quitarlo. Reinicia sin abrir la app: el aviso debe volver después de desbloquear (anota cuánto tarda). Apágalo en Ajustes: debe desaparecer y no volver tras otro reinicio.
+4. **Estadísticas:** tras varios rechazos, abre Historial › Estadísticas y comprueba que las cifras coinciden con las llamadas hechas. Abre un número de «Números que más insisten» con el teléfono bloqueado (debe pedir desbloquearlo) y desbloqueado (número completo; una captura de pantalla debe salir negra).

@@ -55,3 +55,27 @@ Opción apagada desde Privacidad | número de prueba ...6543 | OffRing: decision
 Opción activada otra vez (permiso ya concedido: solo el aviso, sin diálogo de Android) | la entrada del rechazo hecho con la opción apagada sigue en el registro (no se borran rechazos anteriores a la activación)
 APK final instalado (adb install -r, conserva rol y permiso) | número de prueba ...6543 | OffRing: decision=REJECT latency_us=12407 cold=false | OffRingCallLog deleted=1 a los 0.4 s | Logcat: 0 líneas de OffRing con números de prueba | registro final: 138 entradas (127 antiguas + llamada del contacto + rechazo hecho con la opción apagada)
 Nota: a partir de las 19:37 UTC hubo actividad en el emulador que no vino de adb (cambios entre la app Teléfono y OffRing, y «Borrar historial» en OffRing); no afecta a los resultados anteriores.
+
+# App «Restringida» (versión 1.2.0, antes de escribir la guía de la 1.3.0), 2026-12-13 20:05 UTC, mismo AVD
+cmd appops set com.example.offring RUN_ANY_IN_BACKGROUND ignore; am set-standby-bucket com.example.offring restricted; am kill | grupo RESTRICTED, sin proceso
+Sin guardar | Telecom inició el proceso | OffRing: decision=REJECT reason=UNSAVED_NUMBER, en frío, 121 ms, process_age_ms=595 | OffRingCallLog deleted=1
+Restaurado | RUN_ANY_IN_BACKGROUND default y grupo active
+
+# Versión 1.3.0, 2026-12-14 desde las 07:43 UTC, mismo AVD. Tres números ficticios 555 sin guardar; aquí solo sus dos últimos dígitos
+adb install -r app-debug.apk 1.3.0 sobre la 1.2.0 | versionCode=4; titular del rol: com.example.offring; base de la versión 1 a la 2; Historial: «1 llamada rechazada en total» (el registro del 13 dic)
+6 llamadas sin guardar de tres números (••67 ×3, ••43 ×2 y otro ×1) | OffRing: 6 × decision=REJECT reason=UNSAVED_NUMBER, de 1.3 a 63 ms | Historial: «7 llamadas rechazadas en total · Hoy 6 · Esta semana 7 · Este mes 7»
+Estadísticas › número que insiste, teléfono desbloqueado | diálogo con el número completo; dumpsys window: 2 ventanas SECURE; al cerrarlo: ninguna
+Ajustes › Aviso de estado activado | importance=2 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|LOCAL_ONLY|SILENT vis=PRIVATE, con deleteIntent | enabledComponents: com.example.offring.platform.NoticeBootReceiver
+Deslizar el aviso en la barra | 07:47:25.232 notification_canceled → 07:47:25.281 se publica otra vez (49 ms)
+adb install -r con el aviso encendido | vuelve 1.2 s después (MY_PACKAGE_REPLACED)
+am force-stop y adb install -r | Android retira el aviso y no avisa a la app mientras esté detenida | vuelve al abrir la app
+adb reboot sin abrir la app | 07:49:58 am_proc_start … broadcast NoticeBootReceiver, 37 s después de sf_stop_bootanim | el aviso vuelve con ONGOING_EVENT
+Ajustes › Aviso de estado apagado | el aviso se retira; NoticeBootReceiver ya no está en enabledComponents
+Instrumentadas: adb shell am instrument -w -r com.example.offring.test/androidx.test.runner.AndroidJUnitRunner | OK (45 tests), 90 s (instrumentadas_emulador_1.3.0.txt)
+APK release con R8 limitado a androidx, kotlin y kotlinx (primera compilación) | al abrir: java.lang.IllegalAccessError: Class kotlin.sequences.d extended by class bh1 is inaccessible | el servicio sí rechazó una llamada
+APK release con R8 sobre toda la app (adb install -r, conserva rol y datos) | arranque en frío: 1195 ms | Inicio, Historial, Estadísticas (número completo con ventana SECURE), Ajustes, Diagnóstico, Ajustes para tu teléfono, funciones opcionales y aviso fijo, sin FATAL en Logcat
+Release en pausa y después de reanudar | en pausa: Telecom [Allow]; reanudado: Telecom [Reject … OffRing], guardado en el historial (Inicio: 8 rechazos hoy) | sin líneas OffRingDecision (el release no las escribe)
+Release con el proceso terminado (am kill), dos llamadas | Telecom inició el proceso: FILTERING_INITIATED → SCREENING_COMPLETED [Reject] en 172 y 103 ms
+adb install -r app-debug.apk | se reinstaló la versión de depuración; SHA-256 del base.apk igual al entregado; rol conservado
+APK release final, sin el bloque de dependencias para Google Play (mismas 115 entradas que el anterior) | adb install -r: rol conservado; abre (MainActivity en primer plano, sin cierres) | número de prueba ...76 | Telecom: 08:34:08.643 FILTERING_INITIATED → 08:34:08.697 SCREENING_COMPLETED [Reject … OffRing] (54 ms); DisconnectCause REJECTED
+adb install -r app-debug.apk | versión de depuración otra vez; SHA-256 del base.apk b796164f…, igual al entregado; rol conservado

@@ -15,16 +15,21 @@ android {
         // Android 10: primera versión con RoleManager.ROLE_CALL_SCREENING para apps de terceros.
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            // Uso privado (no se publica): se firma con la llave de depuración de esta máquina, no con una
+            // de producción, para instalarla en los teléfonos y actualizar sobre la versión de depuración
+            // (misma firma, mismos datos). Para publicar habría que usar una llave propia (DECISIONES D-07).
+            signingConfig = signingConfigs.getByName("debug")
+            // R8 sobre toda la app. Con packageScope (solo androidx, kotlin y kotlinx) el APK se cerraba
+            // al abrir: IllegalAccessError entre una clase movida de paquete y su superclase de Kotlin.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -52,6 +57,14 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+
+    // Sin el bloque de dependencias que AGP mete cifrado para Google Play en el bloque de firma del
+    // release: la app no se publica ahí, nadie más puede leerlo y su cifrado aleatorio cambiaba el
+    // SHA-256 en cada compilación. Sin él, el release se puede reproducir desde el ZIP (DECISIONES D-07).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     // Dobles de prueba compartidos entre pruebas locales e instrumentadas; nunca entran en el APK.
@@ -93,7 +106,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.espresso.core)
-    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -18,8 +19,8 @@ import com.example.offring.domain.AppClock
 import com.example.offring.domain.FilterSettings
 import com.example.offring.domain.ProtectionState
 import com.example.offring.domain.ProtectionStatus
+import com.example.offring.domain.RepostGuard
 import com.example.offring.domain.RoleStatus
-import com.example.offring.domain.SettingsMutations
 import com.example.offring.domain.TimeText
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -33,9 +34,14 @@ interface StatusNotices {
 }
 
 /**
- * Aviso silencioso, descartable, sin número ni nombre y sin acciones: tocarlo abre la app, que
+ * Aviso fijo y silencioso (D-45), sin número ni nombre y sin acciones: tocarlo abre la app, que
  * requiere desbloquear el teléfono. Refleja el último estado comprobado, no lo garantiza.
- * Durante una pausa se retira solo al vencer (setTimeoutAfter), sin alarmas.
+ *
+ * Permanece mientras el usuario lo tenga activado en Ajustes. Es `ongoing`: Android 10 a 13 no deja
+ * descartarlo, y ninguna versión lo quita en la pantalla de bloqueo ni con «Borrar todo». Si Android
+ * 14 o posterior deja deslizarlo, [NoticeDismissReceiver] lo vuelve a publicar. Tras reiniciar lo
+ * restaura [NoticeBootReceiver], habilitado solo mientras el aviso está activado. Durante una pausa
+ * caduca al vencer (setTimeoutAfter) y se vuelve a publicar con el estado vigente, sin alarmas.
  */
 class AndroidStatusNotices(private val context: Context, private val clock: AppClock) : StatusNotices {
     private val manager = NotificationManagerCompat.from(context)
@@ -51,7 +57,8 @@ class AndroidStatusNotices(private val context: Context, private val clock: AppC
     }
 
     override fun update(settings: FilterSettings, role: RoleStatus, nowMillis: Long) {
-        if (!settings.noticesEnabled || settings.noticeDismissed || !permissionGranted()) {
+        restoreAfterReboot(settings.noticesEnabled)
+        if (!settings.noticesEnabled || !permissionGranted()) {
             cancel()
             return
         }
@@ -69,10 +76,10 @@ class AndroidStatusNotices(private val context: Context, private val clock: AppC
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val dismissed = PendingIntent.getBroadcast(
+        // Android lo envía si el usuario desliza el aviso (14+) o si caduca al vencer la pausa.
+        val removed = PendingIntent.getBroadcast(
             context, 1,
-            Intent(context, NoticeDismissReceiver::class.java)
-                .putExtra(NoticeDismissReceiver.EXTRA_PAUSE_END, if (paused) settings.pauseUntilMillis else 0L),
+            Intent(context, NoticeDismissReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -86,10 +93,10 @@ class AndroidStatusNotices(private val context: Context, private val clock: AppC
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
-            .setDeleteIntent(dismissed)
+            .setDeleteIntent(removed)
             .setSilent(true)
             .setOnlyAlertOnce(true)
-            .setOngoing(false)
+            .setOngoing(true)
             .setShowWhen(false)
             .setLocalOnly(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -116,6 +123,18 @@ class AndroidStatusNotices(private val context: Context, private val clock: AppC
     /** Olvida lo publicado para que la siguiente actualización vuelva a mostrarse. */
     fun forget() {
         lastKey = null
+    }
+
+    /** El receptor de arranque solo queda habilitado mientras el usuario quiere el aviso (D-45). */
+    private fun restoreAfterReboot(enabled: Boolean) {
+        val component = ComponentName(context, NoticeBootReceiver::class.java)
+        val wanted = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        val packages = context.packageManager
+        runCatching {
+            if (packages.getComponentEnabledSetting(component) != wanted) {
+                packages.setComponentEnabledSetting(component, wanted, PackageManager.DONT_KILL_APP)
+            }
+        }
     }
 
     private fun title(state: ProtectionState, settings: FilterSettings, nowMillis: Long): String = when (state) {
@@ -151,26 +170,37 @@ class AndroidStatusNotices(private val context: Context, private val clock: AppC
 }
 
 /**
- * Descarte del aviso. Si llega al vencer la pausa (retiro automático), publica el estado vigente;
- * si el usuario lo descartó, se respeta y no se vuelve a mostrar hasta que lo active en Ajustes.
+ * Android retiró el aviso sin que el usuario lo apagara en Ajustes: lo deslizó (Android 14+) o caducó
+ * al vencer una pausa. Se vuelve a publicar con el estado vigente (D-45); si el aviso ya está
+ * apagado o falta el permiso, la actualización lo deja retirado.
  */
 class NoticeDismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        NoticeRestore.run(context, goAsync())
+    }
+}
+
+/**
+ * Restaura el aviso tras reiniciar el teléfono o actualizar la app. Está deshabilitado de fábrica y
+ * solo se habilita mientras el aviso está activado; no interviene en el filtrado (D-45).
+ */
+class NoticeBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        NoticeRestore.run(context, goAsync())
+    }
+}
+
+/** Publica de nuevo el aviso con el estado comprobado en este momento. */
+object NoticeRestore {
+    private val guard = RepostGuard()
+
+    fun run(context: Context, pending: BroadcastReceiver.PendingResult) {
         val container = (context.applicationContext as OffRingApplication).container
-        val pauseEnd = intent.getLongExtra(EXTRA_PAUSE_END, 0L)
-        val pending = goAsync()
         container.appScope.launch {
             try {
                 withTimeout(5_000) {
-                    val now = container.clock.nowMillis()
-                    container.notices.forget()
-                    // El retiro automático llega al vencer la pausa; un descarte del usuario llega antes.
-                    val expiredPause = pauseEnd > 0L && now + EXPIRY_TOLERANCE_MS >= pauseEnd
-                    if (expiredPause) {
-                        container.notices.update(container.settings.snapshot(), container.role.status(), now)
-                    } else {
-                        container.settings.update(SettingsMutations::noticeDismissed)
-                    }
+                    restore(container.notices, { container.settings.snapshot() }, container.role::status, container.clock)
                 }
             } catch (_: Exception) {
                 // Sin efecto en el filtro: el aviso es opcional.
@@ -180,8 +210,17 @@ class NoticeDismissReceiver : BroadcastReceiver() {
         }
     }
 
-    companion object {
-        const val EXTRA_PAUSE_END = "pause_end"
-        private const val EXPIRY_TOLERANCE_MS = 2_000L
+    /** Devuelve false si el límite contra ciclos impidió volver a publicarlo. */
+    suspend fun restore(
+        notices: AndroidStatusNotices,
+        settings: suspend () -> FilterSettings,
+        role: () -> RoleStatus,
+        clock: AppClock,
+    ): Boolean {
+        val now = clock.nowMillis()
+        if (!guard.allow(now)) return false
+        notices.forget()
+        notices.update(settings(), role(), now)
+        return true
     }
 }

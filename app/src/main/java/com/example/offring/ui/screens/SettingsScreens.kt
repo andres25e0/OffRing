@@ -71,6 +71,7 @@ class SettingsActions(
     val onOpenPrivacy: () -> Unit,
     val onOpenHelp: () -> Unit,
     val onOpenDiagnostics: () -> Unit,
+    val onOpenDeviceSetup: () -> Unit,
     val onOpenOptional: () -> Unit,
     val onOpenPrivacyNotice: () -> Unit,
     val onReset: () -> Unit,
@@ -121,6 +122,7 @@ fun SettingsScreen(state: UiState, actions: SettingsActions) {
             SectionLabel(stringResource(R.string.settings_more))
             NavigationRow(stringResource(R.string.settings_privacy), stringResource(R.string.settings_privacy_summary), actions.onOpenPrivacy)
             NavigationRow(stringResource(R.string.help_title), stringResource(R.string.settings_help_summary), actions.onOpenHelp)
+            NavigationRow(stringResource(R.string.device_setup_title), stringResource(R.string.device_setup_summary), actions.onOpenDeviceSetup)
             NavigationRow(stringResource(R.string.settings_diagnostics), stringResource(R.string.settings_diagnostics_summary), actions.onOpenDiagnostics)
             NavigationRow(stringResource(R.string.settings_optional), stringResource(R.string.settings_optional_summary), actions.onOpenOptional)
             NavigationRow(stringResource(R.string.settings_privacy_notice), null, actions.onOpenPrivacyNotice)
@@ -288,10 +290,12 @@ fun PrivacyNoticeScreen(onBack: () -> Unit) {
 
 /** RF-08 y CT-04: límites explicados sin conexión. */
 @Composable
-fun HelpScreen(onBack: () -> Unit) {
+fun HelpScreen(onBack: () -> Unit, onOpenDeviceSetup: () -> Unit) {
     ScreenContainer(title = stringResource(R.string.help_title), onBack = onBack) {
+        InfoCard(stringResource(R.string.help_how_title), stringResource(R.string.help_how_body)) {
+            QuietButton(stringResource(R.string.device_setup_title), onOpenDeviceSetup)
+        }
         listOf(
-            R.string.help_how_title to R.string.help_how_body,
             R.string.help_contacts_title to R.string.help_contacts_body,
             R.string.help_limits_title to R.string.help_limits_body,
             R.string.help_restart_title to R.string.help_restart_body,
@@ -307,6 +311,7 @@ class DiagnosticsActions(
     val onClearFault: () -> Unit,
     val onOpenAppDetails: () -> Boolean,
     val onOpenDefaultApps: () -> Boolean,
+    val onOpenDeviceSetup: () -> Unit,
 )
 
 /** CT-05 y CT-06: diagnóstico local, ayuda según fabricante y ficha de la app como alternativa. */
@@ -440,6 +445,7 @@ fun DiagnosticsScreen(state: UiState, actions: DiagnosticsActions) {
                 },
             ),
         ) {
+            QuietButton(stringResource(R.string.device_setup_title), actions.onOpenDeviceSetup)
             SupportText(stringResource(R.string.diag_unverified_paths))
         }
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.base)) {

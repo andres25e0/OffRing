@@ -94,7 +94,7 @@ class SettingsPersistenceTest {
                 ),
                 AreaCodeRule("a", "33", AreaCodeEffect.REJECT),
             )
-            SettingsMutations.secondAttempt(withRules, true)
+            SettingsMutations.deviceTipsDismissed(SettingsMutations.secondAttempt(withRules, true))
         }
         closeAll()
 
@@ -108,6 +108,7 @@ class SettingsPersistenceTest {
         assertEquals(1, restored.optional.schedules.size)
         assertEquals(1, restored.optional.areaCodes.size)
         assertTrue(restored.optional.secondAttemptEnabled)
+        assertTrue(restored.deviceTipsDismissed)
 
         // Después del «reinicio», la pausa sigue vigente y vence sola en el instante guardado.
         val engine = CallDecisionEngine(clock)

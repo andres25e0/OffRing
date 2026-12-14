@@ -22,7 +22,7 @@ import com.example.offring.ui.theme.OffRingTheme
 
 private const val PREVIEW_NOW = 1_797_098_400_000L // 12 dic 2026, 10:00 hora del centro de México
 
-private val noActions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+private val noActions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 private fun previewState(settings: FilterSettings, role: RoleStatus = RoleStatus.HELD) =
     UiState(settings = settings, role = role, nowMillis = PREVIEW_NOW, history = HistoryUi.Loaded(emptyList()))

@@ -1,0 +1,6 @@
+# Perfil de referencia (Baseline Profile) escrito a mano para el código de OffRing (DECISIONES D-08).
+# Compose, Room, DataStore y AndroidX ya traen sus propias reglas en sus bibliotecas. Estas añaden la
+# app completa, que es pequeña: la ruta de una llamada en frío (servicio, decisión y respuesta) y las
+# pantallas. ProfileInstaller las aplica al instalar el APK fuera de una tienda.
+HSPLcom/example/offring/**;->**(**)**
+Lcom/example/offring/**;

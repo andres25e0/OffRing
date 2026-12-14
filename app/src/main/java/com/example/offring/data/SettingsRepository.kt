@@ -66,7 +66,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         callLogCleanupSinceMillis = p[Keys.callLogCleanupSince] ?: 0L,
         appearance = Appearance.entries.firstOrNull { it.name == p[Keys.appearance] } ?: Appearance.SYSTEM,
         noticesEnabled = p[Keys.notices] ?: false,
-        noticeDismissed = p[Keys.noticeDismissed] ?: false,
+        deviceTipsDismissed = p[Keys.deviceTipsDismissed] ?: false,
         optional = OptionalRules(
             country = CountryPlan.entries.firstOrNull { it.name == p[Keys.country] } ?: CountryPlan.MX,
             exceptionsEnabled = p[Keys.exceptionsEnabled] ?: false,
@@ -90,7 +90,9 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         p[Keys.callLogCleanupSince] = s.callLogCleanupSinceMillis
         p[Keys.appearance] = s.appearance.name
         p[Keys.notices] = s.noticesEnabled
-        p[Keys.noticeDismissed] = s.noticeDismissed
+        // Hasta 1.2.0, descartar el aviso lo ocultaba hasta reactivarlo; desde 1.3.0 es fijo (D-45).
+        p.remove(Keys.legacyNoticeDismissed)
+        p[Keys.deviceTipsDismissed] = s.deviceTipsDismissed
         p[Keys.country] = s.optional.country.name
         p[Keys.exceptionsEnabled] = s.optional.exceptionsEnabled
         p[Keys.exceptions] = s.optional.exceptions.map(OptionalRulesCodec::encodeException).toSet()
@@ -113,7 +115,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val callLogCleanupSince = longPreferencesKey("op_call_log_cleanup_since")
         val appearance = stringPreferencesKey("appearance")
         val notices = booleanPreferencesKey("notifications")
-        val noticeDismissed = booleanPreferencesKey("notification_dismissed")
+        val legacyNoticeDismissed = booleanPreferencesKey("notification_dismissed")
+        val deviceTipsDismissed = booleanPreferencesKey("device_tips_dismissed")
         val country = stringPreferencesKey("op_country")
         val exceptionsEnabled = booleanPreferencesKey("op_exceptions_enabled")
         val exceptions = stringSetPreferencesKey("op_exceptions")

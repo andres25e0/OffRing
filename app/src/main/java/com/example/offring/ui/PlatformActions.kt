@@ -42,6 +42,12 @@ interface PlatformActions {
     fun requestCallLogPermission()
 
     fun openAppDetails(): Boolean
+
+    /**
+     * Xiaomi, Redmi o POCO: lista «Inicio automático» de la app Seguridad. Si esa pantalla no existe
+     * (otra marca u otra versión), abre la ficha de la app, donde MIUI y HyperOS muestran el mismo ajuste.
+     */
+    fun openAutostartSettings(): Boolean
     fun openDefaultApps(): Boolean
     fun openNotificationSettings(): Boolean
 
@@ -53,6 +59,10 @@ interface PlatformActions {
     fun setSecure(secure: Boolean)
     fun isDeviceLocked(): Boolean
 }
+
+/** Pantalla de inicio automático de MIUI y HyperOS (app Seguridad). Sin verificar en un equipo físico. */
+private const val MIUI_SECURITY_CENTER = "com.miui.securitycenter"
+private const val MIUI_AUTOSTART = "com.miui.permcenter.autostart.AutoStartManagementActivity"
 
 @Composable
 fun rememberAndroidPlatformActions(
@@ -115,6 +125,9 @@ fun rememberAndroidPlatformActions(
             override fun openAppDetails(): Boolean = start(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
             )
+
+            override fun openAutostartSettings(): Boolean =
+                start(Intent().setComponent(ComponentName(MIUI_SECURITY_CENTER, MIUI_AUTOSTART))) || openAppDetails()
 
             override fun openDefaultApps(): Boolean =
                 start(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) || openAppDetails()
